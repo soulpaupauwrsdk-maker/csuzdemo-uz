@@ -15,7 +15,9 @@ import {
   Zap,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
+import { FaceitLevelBadge } from '../components/FaceitLevelBadge';
 import { useAuth } from '../context/AuthContext';
+import { getMapImage } from '../utils/cs2Maps';
 import type { MatchListItem } from '../types';
 
 interface FaceitMapStat {
@@ -171,12 +173,9 @@ export const StatsPage: React.FC = () => {
                   {(user?.username || 'U').slice(0, 1).toUpperCase()}
                 </div>
               )}
-              <span
-                className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full flex items-center justify-center text-xs font-black border-2 border-[#0b0e14] shadow-lg"
-                style={{ backgroundColor: lvlInfo.color, color: '#090b10' }}
-              >
-                {lvlInfo.lvl}
-              </span>
+              <div className="absolute -bottom-2 -right-2 drop-shadow-lg">
+                <FaceitLevelBadge elo={elo} level={fStats?.skill_level} size="md" />
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -228,10 +227,8 @@ export const StatsPage: React.FC = () => {
           {/* ELO Progress Widget */}
           <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 min-w-[260px]">
             <div className="w-full space-y-2">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="font-semibold" style={{ color: lvlInfo.color }}>
-                  FACEIT LVL {lvlInfo.lvl} · {elo > 0 ? `${elo} ELO` : 'Ulanmagan'}
-                </span>
+              <div className="flex items-center justify-between text-xs">
+                <FaceitLevelBadge elo={elo} level={fStats?.skill_level} size="sm" showElo />
                 {elo > 0 && lvlInfo.lvl < 10 && (
                   <span className="opacity-60 font-mono text-[11px]">
                     LVL {lvlInfo.lvl + 1} gacha {lvlInfo.toNext} ELO
@@ -395,37 +392,50 @@ export const StatsPage: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {mapStats.map((ms) => (
-              <div key={ms.label} className="fp-card p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-sm">{ms.label}</span>
-                  <span className="text-[11px] font-mono opacity-60">{ms.matches} o&apos;yin</span>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="opacity-60">G&apos;alaba</span>
-                    <span className={`font-mono font-bold ${ms.win_rate >= 50 ? 'text-[#34D399]' : 'text-[#FB7185]'}`}>
-                      {ms.win_rate}%
+              <div key={ms.label} className="fp-card overflow-hidden flex flex-col">
+                <div className="relative h-24 w-full overflow-hidden">
+                  <img
+                    src={getMapImage(ms.label)}
+                    alt={ms.label}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0b0e14] via-black/35 to-transparent" />
+                  <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-baseline justify-between">
+                    <span className="font-bold text-sm text-white drop-shadow">{ms.label}</span>
+                    <span className="text-[11px] font-mono text-white/80 bg-black/45 px-2 py-0.5 rounded-full backdrop-blur-md">
+                      {ms.matches} o&apos;yin
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${ms.win_rate >= 50 ? 'bg-[#34D399]' : 'bg-[#FB7185]'}`}
-                      style={{ width: `${Math.min(100, ms.win_rate)}%` }}
-                    />
-                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 pt-1 border-t text-center font-mono text-xs" style={{ borderColor: 'var(--c-separator)' }}>
-                  <div>
-                    <div className="text-[10px] opacity-50">K/D</div>
-                    <div className="font-semibold">{ms.kd_ratio}</div>
+                <div className="p-4 space-y-3">
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="opacity-60">G&apos;alaba</span>
+                      <span className={`font-mono font-bold ${ms.win_rate >= 50 ? 'text-[#34D399]' : 'text-[#FB7185]'}`}>
+                        {ms.win_rate}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${ms.win_rate >= 50 ? 'bg-[#34D399]' : 'bg-[#FB7185]'}`}
+                        style={{ width: `${Math.min(100, ms.win_rate)}%` }}
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-[10px] opacity-50">ADR</div>
-                    <div className="font-semibold">{ms.adr}</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] opacity-50">HS%</div>
-                    <div className="font-semibold">{ms.hs_pct}%</div>
+                  <div className="grid grid-cols-3 gap-2 pt-1.5 border-t text-center font-mono text-xs" style={{ borderColor: 'var(--c-separator)' }}>
+                    <div>
+                      <div className="text-[10px] opacity-50">K/D</div>
+                      <div className="font-semibold">{ms.kd_ratio}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] opacity-50">ADR</div>
+                      <div className="font-semibold">{ms.adr}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] opacity-50">HS%</div>
+                      <div className="font-semibold">{ms.hs_pct}%</div>
+                    </div>
                   </div>
                 </div>
               </div>

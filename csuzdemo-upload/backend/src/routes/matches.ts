@@ -734,7 +734,7 @@ export async function syncUserFaceitMatches(user: {
       };
       const lt = stJson.lifetime || {};
       const maps = (stJson.segments || [])
-        .filter((seg) => seg.type === 'Map' && seg.label && Number(seg.stats?.['Matches'] || 0) > 0)
+        .filter((seg) => (seg.type || '').toLowerCase() === 'map' && seg.label && Number(seg.stats?.['Matches'] || 0) > 0)
         .map((seg) => ({
           label: seg.label!,
           matches: Number(seg.stats?.['Matches'] || 0),

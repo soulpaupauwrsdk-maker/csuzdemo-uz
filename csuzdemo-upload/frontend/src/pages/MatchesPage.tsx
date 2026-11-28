@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
+import { getMapImage } from '../utils/cs2Maps';
 import type { MatchListItem } from '../types';
 
 const MAP_EMBLEMS: Record<string, { abbr: string; grad: string; glow: string; border: string; rowBg: string; glyph: string }> = {
@@ -80,12 +81,16 @@ const MapCrest: React.FC<{ mapName: string }> = ({ mapName }) => {
   const emblem = MAP_EMBLEMS[mapName] || MAP_EMBLEMS.Mirage;
   return (
     <div
-      className={`w-12 h-12 rounded-2xl border bg-gradient-to-br ${emblem.grad} ${emblem.border} ${emblem.glow} flex flex-col items-center justify-center shrink-0 relative overflow-hidden`}
+      className={`w-16 h-11 rounded-xl border ${emblem.border} ${emblem.glow} shrink-0 relative overflow-hidden bg-black/50`}
     >
-      <svg viewBox="0 0 24 24" className="w-5 h-5 opacity-90" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d={emblem.glyph} />
-      </svg>
-      <span className="text-[9px] font-mono font-bold tracking-wider leading-none mt-0.5 opacity-95">
+      <img
+        src={getMapImage(mapName)}
+        alt={mapName}
+        loading="lazy"
+        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+      <span className="absolute bottom-1 left-1.5 text-[9px] font-mono font-bold tracking-wider text-white/95 drop-shadow">
         {emblem.abbr}
       </span>
     </div>

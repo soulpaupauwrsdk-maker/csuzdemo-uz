@@ -135,15 +135,21 @@ export const LandingPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => navigate(user ? '/matches' : '/login')}
+              onClick={() => {
+                if (user) {
+                  navigate('/matches');
+                } else {
+                  window.location.href = '/api/auth/steam/start?returnTo=/matches';
+                }
+              }}
               className="w-full sm:w-auto fp-btn-primary px-7 py-3 text-sm"
             >
               {t('loginSteam')}
             </button>
             <button
               type="button"
-              onClick={() => navigate(user ? '/matches' : '/login')}
-              className="w-full sm:w-auto fp-btn-secondary px-7 py-3 text-sm"
+              onClick={() => navigate(user ? '/matches' : '/login?provider=faceit')}
+              className="w-full sm:w-auto fp-btn-amber px-7 py-3 text-sm"
             >
               {t('loginFaceit')}
             </button>

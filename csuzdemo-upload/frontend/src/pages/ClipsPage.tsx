@@ -8,9 +8,11 @@ import {
   Send,
   Star,
   Trash2,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { TelegramConnectCard } from '../components/TelegramConnectCard';
+import { getMapImage } from '../utils/cs2Maps';
 import type { RenderJobItem } from '../types';
 
 const TYPE_FILTERS = [
@@ -40,6 +42,7 @@ export const ClipsPage: React.FC = () => {
   const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'public' | 'private'>('all');
   const [mapFilter, setMapFilter] = useState('all');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [previewClip, setPreviewClip] = useState<RenderJobItem | null>(null);
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('csuzdemo_fav_clips') || '[]');
@@ -205,9 +208,16 @@ export const ClipsPage: React.FC = () => {
             return (
               <div key={c.id} className="fp-card overflow-hidden flex flex-col">
                 {/* Visual Preview Area */}
-                <div className={`relative h-52 p-3.5 bg-gradient-to-br ${grad} flex flex-col justify-between`}>
+                <div className={`relative h-52 p-3.5 bg-gradient-to-br ${grad} flex flex-col justify-between overflow-hidden`}>
+                  <img
+                    src={getMapImage(c.map_name)}
+                    alt={c.map_name}
+                    loading="lazy"
+                    className="absolute inset-0 w-full h-full object-cover opacity-45"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#090c12]/90 via-black/35 to-black/45" />
                   {/* Top Overlay Controls */}
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="relative z-10 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-[#090B10]">
                         + Reels
@@ -237,13 +247,11 @@ export const ClipsPage: React.FC = () => {
                   </div>
 
                   {/* Center Play / Progress */}
-                  <div className="flex flex-col items-center justify-center gap-2">
+                  <div className="relative z-10 flex flex-col items-center justify-center gap-2">
                     {c.status === 'completed' ? (
                       <button
                         type="button"
-                        onClick={() =>
-                          alert(`Tayyor MP4: ${c.title} (${c.options?.quality || '1080p'} · ${c.options?.fps || 120} FPS)`)
-                        }
+                        onClick={() => setPreviewClip(c)}
                         className="w-12 h-12 rounded-full fp-glass flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
                       >
                         <Play className="w-5 h-5 fill-current ml-0.5" />
@@ -259,7 +267,7 @@ export const ClipsPage: React.FC = () => {
                   </div>
 
                   {/* Bottom Overlay Controls */}
-                  <div className="flex items-center justify-between">
+                  <div className="relative z-10 flex items-center justify-between">
                     <button
                       type="button"
                       onClick={() => handleDelete(c.id)}
@@ -273,7 +281,7 @@ export const ClipsPage: React.FC = () => {
                       {c.status === 'completed' && (
                         <button
                           type="button"
-                          onClick={() => alert(`MP4 yuklab olinmoqda: ${c.id}.mp4`)}
+                          onClick={() => setPreviewClip(c)}
                           className="px-2.5 py-1 rounded-full text-[11px] font-medium fp-glass inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Download className="w-3 h-3" /> MP4
@@ -315,6 +323,72 @@ export const ClipsPage: React.FC = () => {
 
       {/* Telegram Connect Glass Banner */}
       <TelegramConnectCard />
+
+      {/* Liquid Glass Clip Preview Modal */}
+      {previewClip && (
+        <div
+          className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setPreviewClip(null)}
+        >
+          <div
+            className="fp-card max-w-xl w-full overflow-hidden shadow-2xl"
+            style={{ background: 'rgba(13, 17, 26, 0.96)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative h-64 overflow-hidden">
+              <img
+                src={getMapImage(previewClip.map_name)}
+                alt={previewClip.map_name}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0d111a] via-black/30 to-transparent" />
+              <button
+                type="button"
+                onClick={() => setPreviewClip(null)}
+                className="absolute top-3 right-3 p-2 rounded-full fp-glass cursor-pointer"
+                aria-label="Yopish"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
+                <div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#60A5FA]/25 text-[#93C5FD]">
+                    {previewClip.highlight_type} · {previewClip.map_name}
+                  </span>
+                  <h3 className="text-lg font-bold mt-1">{previewClip.title}</h3>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg text-xs font-mono bg-black/65">
+                  {previewClip.options?.quality || '1080p'} · {previewClip.options?.fps || 120} FPS
+                </span>
+              </div>
+            </div>
+
+            <div className="p-5 flex flex-wrap items-center justify-between gap-3">
+              <Link
+                to={`/matches/${previewClip.match_id}`}
+                className="fp-btn-secondary px-4 py-2 text-xs"
+              >
+                2D o&apos;yin tahliliga o&apos;tish
+              </Link>
+              <div className="flex items-center gap-2">
+                <a
+                  href={`/api/clips/${previewClip.id}/download`}
+                  className="fp-btn-amber px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" /> MP4 yuklab olish
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewClip(null)}
+                  className="fp-btn-secondary px-4 py-2 text-xs"
+                >
+                  Yopish
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -15,7 +15,7 @@ import {
   getIntegrationValue,
   getPublicBaseUrl,
 } from '../integrations.js';
-import { syncUserToSupabase } from '../supabase.js';
+import { restoreSecretsFromSupabase, syncUserToSupabase } from '../supabase.js';
 import { syncUserFaceitMatches } from './matches.js';
 import type { UserRecord } from '../types.js';
 
@@ -558,6 +558,56 @@ authRouter.post('/telegram-webapp', (req, res) => {
 
   const token = signToken(user.id, user.role);
   res.json({ token, user: toPublicUser(user) });
+});
+
+// Separate FACEIT Nickname sign-in (works even without FACEIT OAuth Client ID/Secret)
+authRouter.post('/faceit/nickname', async (req, res) => {
+  const nickname = String((req.body as { nickname?: string }).nickname || '').trim();
+  if (nickname.length < 2 || nickname.length > 32) {
+    res.status(400).json({ detail: 'To‘g‘ri FACEIT nikneymingizni kiriting.' });
+    return;
+  }
+
+  let apiKey = getIntegrationValue('FACEIT_API_KEY');
+  if (!apiKey) {
+    await restoreSecretsFromSupabase();
+    apiKey = getIntegrationValue('FACEIT_API_KEY');
+  }
+  if (!apiKey) {
+    res.status(503).json({ detail: 'FACEIT xizmati hozircha sozlanmoqda.' });
+    return;
+  }
+
+  try {
+    const pRes = await fetch(
+      `https://open.faceit.com/data/v4/players?nickname=${encodeURIComponent(nickname)}`,
+      { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(8000) }
+    );
+    if (!pRes.ok) {
+      res.status(404).json({ detail: `"${nickname}" nomli FACEIT o‘yinchisi topilmadi.` });
+      return;
+    }
+    const player = (await pRes.json()) as {
+      nickname: string;
+      avatar?: string;
+      steam_id_64?: string;
+      games?: { cs2?: { faceit_elo?: number; game_player_id?: string } };
+    };
+
+    const user = upsertOAuthUser({
+      steamId: player.steam_id_64 || player.games?.cs2?.game_player_id || null,
+      faceitNickname: player.nickname,
+      faceitElo: player.games?.cs2?.faceit_elo || 0,
+      username: player.nickname,
+      avatarUrl: player.avatar || null,
+    });
+
+    void syncUserFaceitMatches(user).catch(() => undefined);
+    const token = signToken(user.id, user.role);
+    res.json({ token, user: toPublicUser(user) });
+  } catch {
+    res.status(502).json({ detail: 'FACEIT serveriga ulanib bo‘lmadi.' });
+  }
 });
 
 authRouter.get('/me', requireAuth, async (req: AuthedRequest, res) => {

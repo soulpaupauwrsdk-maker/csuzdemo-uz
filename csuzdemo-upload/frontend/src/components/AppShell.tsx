@@ -21,6 +21,7 @@ import {
   Users,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { FaceitLevelBadge } from './FaceitLevelBadge';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useI18n, type Lang } from '../i18n';
@@ -148,7 +149,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
         {/* Sticky Topbar */}
         <header
-          className="sticky top-0 z-30 h-14 px-4 md:px-6 flex items-center justify-between border-b backdrop-blur-2xl"
+          className="sticky top-0 z-50 h-14 px-4 md:px-6 flex items-center justify-between border-b backdrop-blur-2xl"
           style={{ background: 'var(--c-glass-strong)', borderColor: 'var(--c-border)' }}
         >
           <div className="flex items-center gap-3 md:hidden">
@@ -187,9 +188,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-72 fp-card p-3.5 space-y-2.5 z-50 shadow-2xl">
+                <div
+                  className="absolute right-0 top-11 w-72 rounded-2xl p-4 space-y-2.5 z-[80] shadow-[0_24px_60px_rgba(0,0,0,0.85)] border border-white/15 backdrop-blur-2xl"
+                  style={{ background: 'rgba(13, 17, 26, 0.96)' }}
+                >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold">Bildirishnomalar</span>
+                    <span className="font-semibold text-white">Bildirishnomalar</span>
                     <button
                       type="button"
                       onClick={() => setNotifUnread(false)}
@@ -198,9 +202,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       Hammasini o&apos;qilgan
                     </button>
                   </div>
-                  <div className="text-xs opacity-70 p-2.5 rounded-xl bg-white/5 space-y-1">
-                    <div className="font-medium text-white">CSUZDEMO tayyor</div>
-                    <div>Yangi tahlil qilingan o&apos;yinlar va tayyor MP4 kliplaringiz shu yerda hamda Telegram botda ko&apos;rinadi.</div>
+                  <div className="text-xs text-slate-300 p-3 rounded-xl bg-white/[0.06] border border-white/10 space-y-1">
+                    <div className="font-semibold text-white">CSUZDEMO tayyor</div>
+                    <div className="leading-relaxed">Yangi tahlil qilingan o&apos;yinlar va tayyor MP4 kliplaringiz shu yerda hamda Telegram botda ko&apos;rinadi.</div>
                   </div>
                 </div>
               )}
@@ -247,6 +251,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
 
+            {user && user.faceit_elo > 0 && (
+              <Link
+                to="/stats"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full fp-pill hover:border-white/30"
+              >
+                <FaceitLevelBadge elo={user.faceit_elo} size="sm" showElo />
+              </Link>
+            )}
+
             {user && (
               <div className="relative">
                 <button
@@ -277,25 +290,28 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 </button>
 
                 {profileMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-48 fp-card p-2 space-y-1 z-50 shadow-2xl text-xs">
+                  <div
+                    className="absolute right-0 top-11 w-52 rounded-2xl p-2 space-y-1 z-[80] shadow-[0_24px_60px_rgba(0,0,0,0.85)] border border-white/15 backdrop-blur-2xl text-xs"
+                    style={{ background: 'rgba(13, 17, 26, 0.96)' }}
+                  >
                     <Link
                       to="/profile"
                       onClick={() => setProfileMenuOpen(false)}
-                      className="block px-3 py-2 rounded-xl hover:bg-white/8"
+                      className="block px-3 py-2 rounded-xl hover:bg-white/10"
                     >
                       Profilim &amp; Integratsiya
                     </Link>
                     <Link
                       to="/stats"
                       onClick={() => setProfileMenuOpen(false)}
-                      className="block px-3 py-2 rounded-xl hover:bg-white/8"
+                      className="block px-3 py-2 rounded-xl hover:bg-white/10"
                     >
                       Statistika
                     </Link>
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/8 text-[#FB7185] cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 text-[#FB7185] cursor-pointer"
                     >
                       Chiqish
                     </button>

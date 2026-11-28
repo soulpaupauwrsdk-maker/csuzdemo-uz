@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
+import { FaceitLevelBadge } from '../components/FaceitLevelBadge';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n';
 
@@ -84,10 +85,12 @@ export const ProfilePage: React.FC = () => {
         <div className="space-y-1">
           <div className="text-xl font-semibold">{user.username}</div>
           <div className="text-xs opacity-60">{user.faceit_nickname || user.email}</div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold">
-            <span className="px-2 py-0.5 rounded-full bg-[#60A5FA]/20 text-[#93C5FD]">
-              {user.faceit_elo > 0 ? `${user.faceit_elo} ELO` : 'FACEIT ulanmagan'}
-            </span>
+          <div className="inline-flex items-center gap-2.5 text-xs font-semibold">
+            {user.faceit_elo > 0 ? (
+              <FaceitLevelBadge elo={user.faceit_elo} size="md" showElo />
+            ) : (
+              <span className="px-2.5 py-0.5 rounded-full bg-white/10 opacity-65">FACEIT ulanmagan</span>
+            )}
             {user.steam_id && <span className="opacity-55 font-mono">SteamID: {user.steam_id}</span>}
           </div>
         </div>
