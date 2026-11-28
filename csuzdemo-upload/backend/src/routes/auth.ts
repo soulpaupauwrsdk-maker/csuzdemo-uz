@@ -15,6 +15,7 @@ import {
   getIntegrationValue,
   getPublicBaseUrl,
 } from '../integrations.js';
+import { syncUserToSupabase } from '../supabase.js';
 import type { UserRecord } from '../types.js';
 
 export const authRouter = Router();
@@ -148,7 +149,9 @@ function upsertOAuthUser(params: {
       params.avatarUrl || null,
       existing.id
     );
-    return db.prepare('SELECT * FROM users WHERE id = ?').get(existing.id) as unknown as UserRecord;
+    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(existing.id) as unknown as UserRecord;
+    void syncUserToSupabase(updated);
+    return updated;
   }
 
   const config = getRemoteConfig();
@@ -181,7 +184,9 @@ function upsertOAuthUser(params: {
     VALUES (?, ?, ?, 'welcome_bonus', 'Starter welcome coins', ?)
   `).run(`tx_${crypto.randomUUID().slice(0, 8)}`, id, config.starter_coins, now);
 
-  return db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRecord;
+  const created = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRecord;
+  void syncUserToSupabase(created);
+  return created;
 }
 
 // --- Provider status ---
@@ -472,6 +477,79 @@ authRouter.post('/login', (req, res) => {
   if (user.is_banned) {
     res.status(403).json({ detail: 'Account is suspended' });
     return;
+  }
+
+  const token = signToken(user.id, user.role);
+  res.json({ token, user: toPublicUser(user) });
+});
+
+// --- Telegram Mini App Auto-Login (HMAC-SHA256 verified) ---
+authRouter.post('/telegram-webapp', (req, res) => {
+  const initData = String((req.body as { initData?: string }).initData || '').trim();
+  const botToken = getIntegrationValue('TELEGRAM_BOT_TOKEN');
+  if (!initData || !botToken) {
+    res.status(400).json({ detail: 'Telegram WebApp initData or bot token missing' });
+    return;
+  }
+
+  const params = new URLSearchParams(initData);
+  const hash = params.get('hash') || '';
+  params.delete('hash');
+
+  const dataCheckString = Array.from(params.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join('\n');
+
+  const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
+  const computedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+
+  const hashBuf = Buffer.from(hash, 'hex');
+  const compBuf = Buffer.from(computedHash, 'hex');
+  if (hashBuf.length !== compBuf.length || !crypto.timingSafeEqual(hashBuf, compBuf)) {
+    res.status(401).json({ detail: 'Invalid Telegram WebApp signature' });
+    return;
+  }
+
+  let tgUser: { id?: number | string; username?: string; first_name?: string; photo_url?: string } = {};
+  try {
+    tgUser = JSON.parse(params.get('user') || '{}');
+  } catch {
+    res.status(400).json({ detail: 'Malformed Telegram user payload' });
+    return;
+  }
+  if (!tgUser.id) {
+    res.status(400).json({ detail: 'Missing Telegram user ID' });
+    return;
+  }
+
+  const chatId = String(tgUser.id);
+  const db = getDb();
+  let user = db.prepare('SELECT * FROM users WHERE telegram_chat_id = ?').get(chatId) as unknown as UserRecord | undefined;
+
+  if (!user) {
+    const config = getRemoteConfig();
+    const id = `usr_${crypto.randomUUID().slice(0, 10)}`;
+    const now = new Date().toISOString();
+    const displayName = tgUser.username || tgUser.first_name || `tg_${chatId.slice(-5)}`;
+    db.prepare(`
+      INSERT INTO users (
+        id, username, email, password_hash, role, faceit_elo, premier_rating,
+        avatar_color, avatar_url, telegram_chat_id, telegram_username, preferred_lang, coins, is_banned, created_at
+      ) VALUES (?, ?, ?, ?, 'user', 0, 0, '#60A5FA', ?, ?, ?, 'uz', ?, 0, ?)
+    `).run(
+      id,
+      displayName,
+      `${chatId}@telegram.csuzdemo.uz`,
+      hashPassword(crypto.randomBytes(24).toString('hex')),
+      tgUser.photo_url || null,
+      chatId,
+      tgUser.username || displayName,
+      config.starter_coins,
+      now
+    );
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRecord;
+    void syncUserToSupabase(user);
   }
 
   const token = signToken(user.id, user.role);

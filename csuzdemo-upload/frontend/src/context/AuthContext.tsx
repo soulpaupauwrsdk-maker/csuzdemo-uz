@@ -44,6 +44,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshUser = useCallback(async () => {
     const token = getToken();
     if (!token) {
+      // Auto-login seamlessly if opened inside Telegram Mini App!
+      const tg = (window as unknown as { Telegram?: { WebApp?: { initData?: string; ready?: () => void; expand?: () => void } } }).Telegram?.WebApp;
+      if (tg?.initData) {
+        tg.ready?.();
+        tg.expand?.();
+        try {
+          const res = await apiFetch<{ token: string; user: PublicUser }>('/auth/telegram-webapp', {
+            method: 'POST',
+            body: JSON.stringify({ initData: tg.initData }),
+          });
+          setToken(res.token);
+          setUser(res.user);
+          setLoading(false);
+          return;
+        } catch {
+          // Fall through to unauthenticated state
+        }
+      }
       setUser(null);
       setLoading(false);
       return;

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { getDb } from './db.js';
 import { getFrontendUrl, getIntegrationValue, setIntegrationValue } from './integrations.js';
+import { syncUserToSupabase } from './supabase.js';
 import type { RenderJobRecord, UserRecord } from './types.js';
 
 interface LinkTokenEntry {
@@ -126,9 +127,14 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<stri
         db.prepare(
           'UPDATE users SET telegram_chat_id = ?, telegram_username = ?, preferred_lang = ? WHERE id = ?'
         ).run(chatId, tgUsername, entry.lang, entry.userId);
+        const linkedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(entry.userId) as unknown as UserRecord | undefined;
+        if (linkedUser) void syncUserToSupabase(linkedUser);
 
         const reply = getLinkedMessage(entry.lang);
-        await sendTelegramApiMessage(chatId, reply);
+        await sendTelegramApiMessage(chatId, reply, {
+          text: '🎬 Kliplarimni ochish',
+          url: `${getFrontendUrl()}/clips`,
+        });
         return reply;
       }
     }

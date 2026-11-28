@@ -32,6 +32,13 @@ export const LandingPage: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<string | null>('1');
 
   useEffect(() => {
+    const inTg = Boolean((window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData);
+    if (inTg && user) {
+      navigate('/matches', { replace: true });
+    }
+  }, [user, navigate]);
+
+  useEffect(() => {
     apiFetch<{ items: FaqItem[] }>(`/faq?lang=${lang}`)
       .then((res) => setFaqItems(res.items))
       .catch(() => setFaqItems([]));

@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { getDb } from './db.js';
+import type { UserRecord } from './types.js';
 
 function getSupabaseConfig() {
   const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
@@ -88,5 +90,107 @@ export async function uploadDemoToSupabase(filePath: string, objectName: string)
     return `${url}/storage/v1/object/demos/${encodeURIComponent(objectName)}`;
   } catch {
     return null;
+  }
+}
+
+export async function syncUserToSupabase(user: UserRecord): Promise<void> {
+  const { url, serviceKey } = getSupabaseConfig();
+  if (!url || !serviceKey) return;
+
+  try {
+    await fetch(`${url}/rest/v1/users?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        password_hash: user.password_hash,
+        role: user.role,
+        steam_id: user.steam_id,
+        faceit_nickname: user.faceit_nickname,
+        faceit_elo: user.faceit_elo,
+        premier_rating: user.premier_rating,
+        avatar_color: user.avatar_color,
+        avatar_url: user.avatar_url,
+        telegram_chat_id: user.telegram_chat_id,
+        telegram_username: user.telegram_username,
+        preferred_lang: user.preferred_lang || 'uz',
+        coins: user.coins,
+        is_banned: Boolean(user.is_banned),
+        last_daily_claim: user.last_daily_claim,
+        created_at: user.created_at,
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+  } catch {
+    // Non-blocking cloud backup
+  }
+}
+
+export async function restoreUsersFromSupabase(): Promise<number> {
+  const { url, serviceKey } = getSupabaseConfig();
+  if (!url || !serviceKey) return 0;
+
+  try {
+    const res = await fetch(`${url}/rest/v1/users?select=*&limit=500`, {
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return 0;
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    const db = getDb();
+    let count = 0;
+
+    for (const r of rows) {
+      db.prepare(`
+        INSERT INTO users (
+          id, username, email, password_hash, role, steam_id, faceit_nickname,
+          faceit_elo, premier_rating, avatar_color, avatar_url, telegram_chat_id,
+          telegram_username, preferred_lang, coins, is_banned, last_daily_claim, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          username = excluded.username,
+          steam_id = COALESCE(excluded.steam_id, steam_id),
+          faceit_nickname = COALESCE(excluded.faceit_nickname, faceit_nickname),
+          faceit_elo = CASE WHEN excluded.faceit_elo > 0 THEN excluded.faceit_elo ELSE faceit_elo END,
+          avatar_url = COALESCE(excluded.avatar_url, avatar_url),
+          telegram_chat_id = COALESCE(excluded.telegram_chat_id, telegram_chat_id),
+          telegram_username = COALESCE(excluded.telegram_username, telegram_username),
+          preferred_lang = excluded.preferred_lang,
+          coins = excluded.coins
+      `).run(
+        String(r.id),
+        String(r.username),
+        String(r.email),
+        String(r.password_hash),
+        String(r.role || 'user'),
+        r.steam_id ? String(r.steam_id) : null,
+        r.faceit_nickname ? String(r.faceit_nickname) : null,
+        Number(r.faceit_elo || 0),
+        Number(r.premier_rating || 0),
+        String(r.avatar_color || '#60A5FA'),
+        r.avatar_url ? String(r.avatar_url) : null,
+        r.telegram_chat_id ? String(r.telegram_chat_id) : null,
+        r.telegram_username ? String(r.telegram_username) : null,
+        String(r.preferred_lang || 'uz'),
+        Number(r.coins ?? 20),
+        r.is_banned ? 1 : 0,
+        r.last_daily_claim ? String(r.last_daily_claim) : null,
+        String(r.created_at || new Date().toISOString())
+      );
+      count++;
+    }
+    return count;
+  } catch {
+    return 0;
   }
 }

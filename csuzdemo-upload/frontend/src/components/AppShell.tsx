@@ -33,6 +33,18 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     { to: '/tools', label: t('navTools'), icon: Crosshair },
   ];
 
+  const handleOpenTelegramLink = async () => {
+    try {
+      const res = await apiFetch<{ deep_link: string | null }>('/telegram/link-token', {
+        method: 'POST',
+        body: JSON.stringify({ lang }),
+      });
+      window.open(res.deep_link || 'https://t.me/csuzdemo_bot', '_blank', 'noopener,noreferrer');
+    } catch {
+      window.open('https://t.me/csuzdemo_bot', '_blank', 'noopener,noreferrer');
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/');
@@ -146,15 +158,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
 
           <div className="flex items-center gap-2">
-            <a
-              href="https://t.me/csuzdemo_bot"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium fp-pill hover:border-[#60A5FA]/50 transition-colors"
+            <button
+              type="button"
+              onClick={handleOpenTelegramLink}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium fp-pill hover:border-[#60A5FA]/50 transition-colors cursor-pointer"
             >
               <span className="w-2 h-2 rounded-full bg-[#60A5FA]" />
               <span>Telegram Bot</span>
-            </a>
+            </button>
 
             {user && (
               <Link
