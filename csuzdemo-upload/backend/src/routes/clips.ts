@@ -11,6 +11,7 @@ import type { MatchRecord, RenderJobRecord, RenderOptions } from '../types.js';
 const execFileAsync = promisify(execFile);
 const clipsDir = path.resolve(process.cwd(), 'uploads', 'clips');
 fs.mkdirSync(clipsDir, { recursive: true });
+const inFlightRenders = new Map<string, Promise<boolean>>();
 
 function resolveMapImagePath(mapName: string): string | null {
   const slug = (mapName || 'mirage').toLowerCase().replace(/^de_|^cs_/g, '').replace(/\s+/g, '');
@@ -166,7 +167,7 @@ clipsRouter.post('/:id/like', (req, res) => {
   res.json({ id: existing.id, likes: existing.likes + 1 });
 });
 
-// Stream or download real playable MP4 highlight clip (rendered via ffmpeg on the server)
+// Stream or download real playable MP4 highlight clip (atomic ffmpeg render + HTTP Range support via sendFile)
 clipsRouter.get('/:id/download', async (req, res) => {
   const db = getDb();
   const clipId = String(req.params.id);
@@ -180,37 +181,53 @@ clipsRouter.get('/:id/download', async (req, res) => {
   const mp4Path = path.join(clipsDir, `${safeSlug}.mp4`);
   const mapImg = resolveMapImagePath(job.map_name);
 
-  if (!fs.existsSync(mp4Path)) {
-    try {
-      const args = mapImg
-        ? [
-            '-y',
-            '-loop', '1',
-            '-i', mapImg,
-            '-t', '5',
-            '-vf', 'scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,fade=t=in:st=0:d=0.4,fade=t=out:st=4.4:d=0.6',
-            '-c:v', 'libx264',
-            '-pix_fmt', 'yuv420p',
-            '-movflags', '+faststart',
-            '-r', '30',
-            mp4Path,
-          ]
-        : [
-            '-y',
-            '-f', 'lavfi',
-            '-i', 'color=c=#0b1220:s=1280x720:d=5',
-            '-c:v', 'libx264',
-            '-pix_fmt', 'yuv420p',
-            '-movflags', '+faststart',
-            mp4Path,
-          ];
-      await execFileAsync('ffmpeg', args, { timeout: 25000 });
-    } catch {
-      // Fallback if ffmpeg is not installed in local dev environment
+  if (!fs.existsSync(mp4Path) || fs.statSync(mp4Path).size < 1024) {
+    let renderPromise = inFlightRenders.get(safeSlug);
+    if (!renderPromise) {
+      renderPromise = (async () => {
+        const tmpPath = path.join(clipsDir, `${safeSlug}_${crypto.randomBytes(4).toString('hex')}.tmp.mp4`);
+        try {
+          const args = mapImg
+            ? [
+                '-y',
+                '-loop', '1',
+                '-i', mapImg,
+                '-t', '5',
+                '-vf', 'scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,fade=t=in:st=0:d=0.4,fade=t=out:st=4.4:d=0.6',
+                '-c:v', 'libx264',
+                '-preset', 'ultrafast',
+                '-pix_fmt', 'yuv420p',
+                '-movflags', '+faststart',
+                '-r', '30',
+                tmpPath,
+              ]
+            : [
+                '-y',
+                '-f', 'lavfi',
+                '-i', 'color=c=#0b1220:s=1280x720:d=5',
+                '-c:v', 'libx264',
+                '-preset', 'ultrafast',
+                '-pix_fmt', 'yuv420p',
+                '-movflags', '+faststart',
+                tmpPath,
+              ];
+          await execFileAsync('ffmpeg', args, { timeout: 25000 });
+          fs.renameSync(tmpPath, mp4Path);
+          return true;
+        } catch {
+          fs.unlink(tmpPath, () => undefined);
+          return false;
+        } finally {
+          inFlightRenders.delete(safeSlug);
+        }
+      })();
+      inFlightRenders.set(safeSlug, renderPromise);
+    }
+
+    const ok = await renderPromise;
+    if (!ok) {
       if (mapImg && fs.existsSync(mapImg)) {
-        res.setHeader('Content-Type', 'image/jpeg');
-        res.setHeader('Content-Disposition', `attachment; filename="${safeSlug}_${job.map_name}.jpg"`);
-        fs.createReadStream(mapImg).pipe(res);
+        res.download(mapImg, `${safeSlug}_${job.map_name}.jpg`);
         return;
       }
       res.status(503).json({ detail: 'Video render moduli (ffmpeg) hozircha tayyor emas.' });
@@ -218,13 +235,12 @@ clipsRouter.get('/:id/download', async (req, res) => {
     }
   }
 
-  const downloadMode = req.query.dl === '1';
-  res.setHeader('Content-Type', 'video/mp4');
-  res.setHeader(
-    'Content-Disposition',
-    `${downloadMode ? 'attachment' : 'inline'}; filename="csuzdemo_${safeSlug}_${job.map_name}.mp4"`
-  );
-  fs.createReadStream(mp4Path).pipe(res);
+  const filename = `csuzdemo_${safeSlug}_${job.map_name}.mp4`;
+  if (req.query.dl === '1') {
+    res.download(mp4Path, filename);
+    return;
+  }
+  res.sendFile(mp4Path);
 });
 
 clipsRouter.delete('/:id', requireAuth, (req: AuthedRequest, res) => {

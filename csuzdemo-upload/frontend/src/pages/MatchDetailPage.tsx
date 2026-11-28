@@ -597,6 +597,11 @@ export const MatchDetailPage: React.FC = () => {
           selectedRound={selectedRound}
           onSelectRound={setSelectedRound}
           totalRounds={match.rounds.length}
+          focusPlayerName={mePlayer?.name}
+          moments={[
+            ...match.highlights.map((h) => ({ round: h.round, label: h.title, type: h.type })),
+            ...clutches.map((c) => ({ round: c.round, label: `1v${c.vs} Klatch`, type: 'clutch' })),
+          ]}
         />
       )}
 
@@ -731,18 +736,39 @@ export const MatchDetailPage: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {clutches.map((c, idx) => (
-                <div key={idx} className="fp-card p-4 flex items-center justify-between">
-                  <div>
-                    <div className="text-[11px] font-mono opacity-55">R{c.round} · {c.team}</div>
-                    <div className="font-semibold text-sm">{c.player}</div>
-                  </div>
-                  <div className="text-right">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#60A5FA]/20 text-[#93C5FD]">
-                      1v{c.vs}
-                    </span>
-                    <div className={`text-[11px] mt-1 font-semibold ${c.won ? 'text-[#34D399]' : 'text-[#FB7185]'}`}>
-                      {c.won ? 'Yutilgan' : 'Yutqazilgan'}
+                <div key={idx} className="fp-card p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-[11px] font-mono opacity-55">R{c.round} · {c.team}</div>
+                      <div className="font-semibold text-sm">{c.player}</div>
                     </div>
+                    <div className="text-right">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#60A5FA]/20 text-[#93C5FD]">
+                        1v{c.vs}
+                      </span>
+                      <div className={`text-[11px] mt-1 font-semibold ${c.won ? 'text-[#34D399]' : 'text-[#FB7185]'}`}>
+                        {c.won ? 'Yutilgan' : 'Yutqazilgan'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedRound(c.round);
+                        setTab('replay');
+                      }}
+                      className="flex-1 fp-btn-secondary py-1.5 text-[11px]"
+                    >
+                      2D da ko&apos;rish
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => queueCustomRender(`${match.map_name} · 1v${c.vs} Klatch (R${c.round})`, c.round, 'clutch', '1080p', 2)}
+                      className="flex-1 fp-btn-amber py-1.5 text-[11px]"
+                    >
+                      MP4 yozish (🪙 2)
+                    </button>
                   </div>
                 </div>
               ))}

@@ -2,12 +2,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Flame, Pause, Play, RotateCcw } from 'lucide-react';
 import type { KillFeedItem } from '../types';
 
+interface ReplayMoment {
+  round: number;
+  label: string;
+  type: string;
+}
+
 interface Replay2DCanvasProps {
   mapName: string;
   kills: KillFeedItem[];
   selectedRound: number;
   onSelectRound: (r: number) => void;
   totalRounds: number;
+  focusPlayerName?: string;
+  moments?: ReplayMoment[];
 }
 
 export const Replay2DCanvas: React.FC<Replay2DCanvasProps> = ({
@@ -16,6 +24,8 @@ export const Replay2DCanvas: React.FC<Replay2DCanvasProps> = ({
   selectedRound,
   onSelectRound,
   totalRounds,
+  focusPlayerName,
+  moments = [],
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [playing, setPlaying] = useState(true);
@@ -129,30 +139,50 @@ export const Replay2DCanvas: React.FC<Replay2DCanvasProps> = ({
     }));
 
     // Draw kill lines that have happened up to current timeSec
+    let shotNum = 0;
     for (const k of roundKills) {
       if (k.time_sec <= timeSec + 10) {
+        shotNum++;
+        const isFocus = focusPlayerName ? k.killer.toLowerCase() === focusPlayerName.toLowerCase() : false;
         const kx = (k.x / 100) * w;
         const ky = (k.y / 100) * h;
         const vx = (k.victim_x / 100) * w;
         const vy = (k.victim_y / 100) * h;
 
-        ctx.strokeStyle = k.headshot ? 'rgba(255,107,26,0.85)' : 'rgba(255,255,255,0.45)';
-        ctx.lineWidth = k.headshot ? 2.2 : 1.4;
-        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = isFocus
+          ? '#34D399'
+          : k.headshot
+          ? 'rgba(251,191,36,0.85)'
+          : 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = isFocus ? 3 : k.headshot ? 2.2 : 1.4;
+        ctx.setLineDash(isFocus ? [] : [4, 4]);
         ctx.beginPath();
         ctx.moveTo(kx, ky);
         ctx.lineTo(vx, vy);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Victim X marker
-        ctx.strokeStyle = '#FF453A';
-        ctx.lineWidth = 2;
+        // Shooting origin numbered badge (where you shot from!)
+        ctx.fillStyle = isFocus ? '#34D399' : '#60A5FA';
         ctx.beginPath();
-        ctx.moveTo(vx - 5, vy - 5);
-        ctx.lineTo(vx + 5, vy + 5);
-        ctx.moveTo(vx + 5, vy - 5);
-        ctx.lineTo(vx - 5, vy + 5);
+        ctx.arc(kx, ky, isFocus ? 10 : 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#090B10';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${shotNum}`, kx, ky);
+        ctx.textAlign = 'start';
+        ctx.textBaseline = 'alphabetic';
+
+        // Victim X marker
+        ctx.strokeStyle = '#FB7185';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(vx - 6, vy - 6);
+        ctx.lineTo(vx + 6, vy + 6);
+        ctx.moveTo(vx + 6, vy - 6);
+        ctx.lineTo(vx - 6, vy + 6);
         ctx.stroke();
       }
     }
@@ -178,10 +208,39 @@ export const Replay2DCanvas: React.FC<Replay2DCanvasProps> = ({
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
-  }, [mapName, kills, roundKills, timeSec, heatmapMode]);
+  }, [mapName, kills, roundKills, timeSec, heatmapMode, focusPlayerName]);
 
   return (
     <div className="fp-card p-5 space-y-4">
+      {/* Quick Moment Selector: 1v2 / 1v3 / 1v4 / 3K / 4K / ACE */}
+      {moments.length > 0 && (
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-semibold opacity-65">
+            Eng zo&apos;r momentlarni tanlang (1v2, 1v3, 1v4, 3K, 4K, ACE):
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {moments.map((m, idx) => (
+              <button
+                key={`${m.round}-${idx}`}
+                type="button"
+                onClick={() => {
+                  setHeatmapMode(false);
+                  onSelectRound(m.round);
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all ${
+                  selectedRound === m.round && !heatmapMode
+                    ? 'bg-[#34D399] text-[#090B10]'
+                    : 'fp-pill hover:border-white/35'
+                }`}
+              >
+                {m.type === 'ace' ? '🔥 ' : m.type === '4k' ? '⚡ ' : m.type === 'clutch' ? '🏆 ' : '🎯 '}
+                {m.label} · R{m.round}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-bold text-base">
@@ -265,6 +324,46 @@ export const Replay2DCanvas: React.FC<Replay2DCanvasProps> = ({
                 {s}x
               </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Shot-by-Shot Shooting Positions List for Selected Round */}
+      {!heatmapMode && roundKills.length > 0 && (
+        <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--c-separator)' }}>
+          <div className="text-xs font-semibold opacity-70">
+            Raund #{selectedRound} — Otish nuqtalari va o&apos;ldirishlar ({roundKills.length})
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {roundKills.map((k, idx) => {
+              const isMe = focusPlayerName ? k.killer.toLowerCase() === focusPlayerName.toLowerCase() : false;
+              return (
+                <div
+                  key={idx}
+                  className={`px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 ${
+                    isMe ? 'bg-[#34D399]/12 border border-[#34D399]/30' : 'bg-white/[0.04] border border-white/8'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                        isMe ? 'bg-[#34D399] text-[#090B10]' : 'bg-[#60A5FA]/30 text-[#93C5FD]'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                    <span className="font-semibold truncate">{k.killer}</span>
+                    <span className="opacity-50">&rarr;</span>
+                    <span className="opacity-85 truncate">{k.victim}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
+                    <span className="px-1.5 py-0.5 rounded bg-white/10">{k.weapon}</span>
+                    {k.headshot && <span className="text-[#FB7185] font-bold">HS</span>}
+                    <span className="opacity-55">{k.distance_m}m</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
