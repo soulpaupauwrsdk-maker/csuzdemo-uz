@@ -1,17 +1,23 @@
 import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
+  Backpack,
   BarChart3,
+  BookOpen,
+  Box,
   Clapperboard,
   Coins,
   Crosshair,
   Flame,
+  HelpCircle,
   LogOut,
   Moon,
   Shield,
   Sun,
   Swords,
-  Upload,
+  Trophy,
+  User,
+  Users,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { apiFetch } from '../api/client';
@@ -23,14 +29,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { lang, setLang, t } = useI18n();
   const navigate = useNavigate();
 
-  const navItems = [
-    { to: '/matches', label: t('navMatches'), icon: Swords },
-    { to: '/import', label: t('navImport'), icon: Upload },
-    { to: '/clips', label: t('navClips'), icon: Clapperboard },
-    { to: '/feed', label: t('navFeed'), icon: Flame },
-    { to: '/stats', label: t('navStats'), icon: BarChart3 },
-    { to: '/coins', label: t('navCoins'), icon: Coins },
-    { to: '/tools', label: t('navTools'), icon: Crosshair },
+  const mainNav = [
+    { to: '/stats', label: 'Statistika', icon: BarChart3 },
+    { to: '/matches', label: "O'yinlar", icon: Swords },
+    { to: '/replay3d', label: "3D demo ko'rish", icon: Box },
+    { to: '/clips', label: 'Kliplar', icon: Clapperboard },
+    { to: '/loadouts', label: "Qurol to'plamlari", icon: Backpack },
+    { to: '/records', label: 'Rekordlar', icon: Trophy },
+  ];
+
+  const discoverNav = [
+    { to: '/feed', label: 'Reels', icon: Flame },
+    { to: '/profile', label: 'Profilim', icon: User },
+    { to: '/tools', label: 'Pritsel', icon: Crosshair },
+    { to: '/tournaments', label: 'Turnirlar', icon: Trophy },
+    { to: '/friends', label: 'Solishtirish', icon: Users },
+    { to: '/guides', label: "Qo'llanmalar", icon: BookOpen },
+    { to: '/faq', label: 'FAQ', icon: HelpCircle },
   ];
 
   const handleOpenTelegramLink = async () => {
@@ -50,82 +65,68 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     navigate('/');
   };
 
+  const renderNavLink = (item: { to: string; label: string; icon: React.ComponentType<{ className?: string }> }) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        className={({ isActive }) =>
+          `flex items-center gap-3 px-3.5 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+            isActive
+              ? 'bg-white/14 text-white font-semibold'
+              : 'hover:bg-white/6 opacity-75 hover:opacity-100'
+          }`
+        }
+      >
+        <Icon className="w-4 h-4 shrink-0" />
+        <span className="truncate">{item.label}</span>
+      </NavLink>
+    );
+  };
+
   return (
     <div className="min-h-screen flex flex-col md:flex-row" style={{ color: 'var(--c-label)' }}>
       {/* Desktop Liquid Glass Sidebar */}
       <aside
-        className="hidden md:flex md:flex-col w-[248px] shrink-0 border-r sticky top-0 h-screen p-4 justify-between fp-glass"
+        className="hidden md:flex md:flex-col w-[248px] shrink-0 border-r sticky top-0 h-screen p-4 justify-between fp-glass overflow-y-auto"
         style={{ borderColor: 'var(--c-border)', borderRadius: 0 }}
       >
-        <div>
-          <Link to="/" className="block px-2 py-2 mb-5">
+        <div className="space-y-4">
+          <Link to="/" className="block px-2 py-1.5">
             <BrandLogo />
           </Link>
 
-          <nav className="space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-[#60A5FA]/16 text-[#93C5FD] font-semibold'
-                        : 'hover:bg-white/5 opacity-75 hover:opacity-100'
-                    }`
-                  }
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
+          <nav className="space-y-0.5">{mainNav.map(renderNavLink)}</nav>
 
-            {user?.role === 'admin' && (
+          <div className="pt-3 border-t space-y-0.5" style={{ borderColor: 'var(--c-separator)' }}>
+            <div className="px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-wider opacity-45">
+              Kashf etish
+            </div>
+            {discoverNav.map(renderNavLink)}
+          </div>
+
+          {user?.role === 'admin' && (
+            <div className="pt-2">
               <NavLink
                 to="/admin"
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium mt-3 border transition-colors ${
+                  `flex items-center gap-3 px-3.5 py-2 rounded-xl text-[13px] font-semibold border transition-colors ${
                     isActive
-                      ? 'bg-white text-[#090B10] border-[#60A5FA]'
+                      ? 'bg-white text-[#090B10] border-white'
                       : 'border-[#60A5FA]/35 text-[#93C5FD] hover:bg-[#60A5FA]/10'
                   }`
                 }
               >
                 <Shield className="w-4 h-4" />
-                <span>{t('navAdmin')}</span>
+                <span>Admin Panel</span>
               </NavLink>
-            )}
-          </nav>
+            </div>
+          )}
         </div>
 
-        {/* User Footer Card */}
         {user && (
-          <div className="pt-4 border-t" style={{ borderColor: 'var(--c-border)' }}>
-            <div className="flex items-center gap-3 mb-3 px-1">
-              {user.avatar_url ? (
-                <img
-                  src={user.avatar_url}
-                  alt={user.username}
-                  className="w-9 h-9 rounded-full object-cover shrink-0 border border-white/15"
-                />
-              ) : (
-                <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm shrink-0"
-                  style={{ backgroundColor: user.avatar_color }}
-                >
-                  {user.username.slice(0, 1).toUpperCase()}
-                </div>
-              )}
-              <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">{user.username}</div>
-                <div className="text-xs opacity-60 truncate">
-                  {user.steam_id ? `Steam · ${user.steam_id.slice(-4)}` : `ELO ${user.faceit_elo}`} · {user.role.toUpperCase()}
-                </div>
-              </div>
-            </div>
+          <div className="pt-4 mt-4 border-t" style={{ borderColor: 'var(--c-separator)' }}>
             <button
               type="button"
               onClick={handleLogout}
@@ -152,9 +153,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </Link>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 text-xs opacity-65">
+          <div className="hidden md:flex items-center gap-2 text-xs opacity-60">
             <span className="inline-block w-2 h-2 rounded-full bg-[#34D399]" />
-            <span>csuzdemo.uz · CS2 Engine</span>
+            <span>csuzdemo.uz</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -210,7 +211,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
             {user && (
               <Link
-                to="/stats"
+                to="/profile"
                 className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full fp-pill"
               >
                 {user.avatar_url ? (
@@ -241,16 +242,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Mobile Bottom Tabbar */}
       <nav
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 px-2 flex items-center justify-around fp-glass border-t"
-        style={{ borderColor: 'var(--c-border)' }}
+        style={{ borderColor: 'var(--c-border)', borderRadius: 0 }}
       >
         {[
-          { to: '/matches', icon: Swords, label: 'Matches' },
-          { to: '/import', icon: Upload, label: 'Import' },
-          { to: '/clips', icon: Clapperboard, label: 'Clips' },
-          { to: '/coins', icon: Coins, label: 'Coins' },
-          ...(user?.role === 'admin'
-            ? [{ to: '/admin', icon: Shield, label: 'Admin' }]
-            : [{ to: '/feed', icon: Flame, label: 'Feed' }]),
+          { to: '/matches', icon: Swords, label: "O'yinlar" },
+          { to: '/clips', icon: Clapperboard, label: 'Kliplar' },
+          { to: '/feed', icon: Flame, label: 'Reels' },
+          { to: '/profile', icon: User, label: 'Profil' },
+          { to: '/stats', icon: BarChart3, label: 'Statistika' },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -259,7 +258,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               to={item.to}
               className={({ isActive }) =>
                 `flex flex-col items-center gap-0.5 text-[10px] font-semibold px-2 py-1 rounded-xl ${
-                  isActive ? 'text-[#60A5FA]' : 'opacity-65'
+                  isActive ? 'text-white' : 'opacity-60'
                 }`
               }
             >

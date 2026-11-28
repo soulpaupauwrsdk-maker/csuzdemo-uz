@@ -14,6 +14,11 @@ import { FeedPage } from './pages/FeedPage';
 import { StatsPage } from './pages/StatsPage';
 import { CoinsPage } from './pages/CoinsPage';
 import { ToolsPage } from './pages/ToolsPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { RecordsPage } from './pages/RecordsPage';
+import { LoadoutsPage } from './pages/LoadoutsPage';
+import { Replay3DPage } from './pages/Replay3DPage';
+import { FaqPage, FriendsComparePage, GuidesPage, TournamentsPage } from './pages/ExtraPages';
 import { AdminPage } from './pages/AdminPage';
 import { ApiDocsPage } from './pages/ApiDocsPage';
 import { LegalPage } from './pages/LegalPage';
@@ -23,7 +28,7 @@ const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black text-white text-sm">
+      <div className="min-h-screen flex items-center justify-center bg-[#08090D] text-white text-sm">
         Loading CSUZDEMO...
       </div>
     );
@@ -63,6 +68,14 @@ export const App: React.FC = () => {
             <Route path="/stats" element={<RequireAuth><StatsPage /></RequireAuth>} />
             <Route path="/coins" element={<RequireAuth><CoinsPage /></RequireAuth>} />
             <Route path="/tools" element={<RequireAuth><ToolsPage /></RequireAuth>} />
+            <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+            <Route path="/records" element={<RequireAuth><RecordsPage /></RequireAuth>} />
+            <Route path="/loadouts" element={<RequireAuth><LoadoutsPage /></RequireAuth>} />
+            <Route path="/replay3d" element={<RequireAuth><Replay3DPage /></RequireAuth>} />
+            <Route path="/friends" element={<RequireAuth><FriendsComparePage /></RequireAuth>} />
+            <Route path="/tournaments" element={<RequireAuth><TournamentsPage /></RequireAuth>} />
+            <Route path="/guides" element={<RequireAuth><GuidesPage /></RequireAuth>} />
+            <Route path="/faq" element={<RequireAuth><FaqPage /></RequireAuth>} />
 
             <Route path="/admin/*" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
             <Route path="*" element={<Navigate to="/" replace />} />
