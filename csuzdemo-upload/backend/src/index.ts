@@ -15,6 +15,7 @@ import { clipsRouter } from './routes/clips.js';
 import { coinsRouter } from './routes/coins.js';
 import { adminRouter } from './routes/admin.js';
 import { telegramRouter } from './routes/telegram.js';
+import { workerApiRouter } from './routes/workerApi.js';
 
 export function createApp(customDbPath?: string) {
   initDb(customDbPath);
@@ -36,6 +37,7 @@ export function createApp(customDbPath?: string) {
   app.use('/api/coins', coinsRouter);
   app.use('/api/telegram', telegramRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/worker', workerApiRouter);
 
   // Serve built React frontend in production (single-container 24/7 hosting)
   const frontendDist = path.resolve(process.cwd(), '..', 'frontend', 'dist');

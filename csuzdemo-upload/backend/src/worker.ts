@@ -1,4 +1,5 @@
 import { getDb } from './db.js';
+import { isExternalGpuWorkerOnline } from './routes/workerApi.js';
 import { sendTelegramClipReady } from './telegramBot.js';
 import type { RenderJobRecord } from './types.js';
 
@@ -6,15 +7,16 @@ let workerTimer: NodeJS.Timeout | null = null;
 
 /**
  * Local Render Queue Processor.
- * In local mode, simulates realistic progressive rendering (queued -> rendering 0..100% -> completed).
- * When RENDER_WORKER_URL is configured in production, this adapter can dispatch jobs to a real
- * CS2 + HLAE + FFmpeg worker node without changing any frontend or API contracts.
+ * If an external CS2 + GPU PC worker is online (heartbeat within 45s), leaves queued jobs
+ * for the real GPU worker to render true in-game 3D CS2 MP4 clips.
+ * Otherwise, completes jobs with server-side fallback preview so users are never stuck.
  */
 export function startRenderWorker(): void {
   if (workerTimer) return;
 
   workerTimer = setInterval(() => {
     try {
+      if (isExternalGpuWorkerOnline()) return;
       const db = getDb();
       const activeJobs = db
         .prepare("SELECT * FROM render_jobs WHERE status IN ('queued', 'rendering') ORDER BY created_at ASC LIMIT 4")
