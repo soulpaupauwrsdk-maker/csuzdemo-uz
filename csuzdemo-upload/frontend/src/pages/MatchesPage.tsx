@@ -86,6 +86,28 @@ export const MatchesPage: React.FC = () => {
     }
   };
 
+  const [importingId, setImportingId] = useState<string | null>(null);
+
+  const handleDirectImport = async (row: DiscoveredMatch) => {
+    if (!row.demo_url) {
+      setUploadOpen(true);
+      return;
+    }
+    setImportingId(row.id);
+    setNotice(null);
+    try {
+      const res = await apiFetch<{ id: string }>('/matches/import/url', {
+        method: 'POST',
+        body: JSON.stringify({ url: row.demo_url, discovered_id: row.id }),
+      });
+      navigate(`/matches/${res.id}`);
+    } catch (err) {
+      setNotice({ type: 'err', text: (err as Error).message });
+    } finally {
+      setImportingId(null);
+    }
+  };
+
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setUploading(true);
@@ -404,10 +426,15 @@ export const MatchesPage: React.FC = () => {
                           <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => setUploadOpen(true)}
-                              className="fp-btn-primary px-3.5 py-1.5 text-xs"
+                              disabled={importingId === row.id}
+                              onClick={() => handleDirectImport(row)}
+                              className="fp-btn-primary px-3.5 py-1.5 text-xs disabled:opacity-50"
                             >
-                              Demoni yuklash
+                              {importingId === row.id
+                                ? 'Yuklanmoqda...'
+                                : row.demo_url
+                                ? 'Demoni import qilish'
+                                : 'Demoni yuklash'}
                             </button>
                             {row.room_url && (
                               <a

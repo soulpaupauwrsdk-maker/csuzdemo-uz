@@ -11,6 +11,7 @@ export interface PublicUser {
   premier_rating: number;
   avatar_color: string;
   avatar_url?: string | null;
+  faceit_stats_json?: string | null;
   coins: number;
   is_banned: boolean;
   last_daily_claim: string | null;

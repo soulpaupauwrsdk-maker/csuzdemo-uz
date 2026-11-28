@@ -230,112 +230,33 @@ export function seedDatabase(): void {
 
   const now = new Date().toISOString();
   const adminId = 'usr_admin_01';
-  const playerId = 'usr_player_01';
-  const partnerId = 'usr_partner_01';
 
   const insertUser = db.prepare(`
     INSERT INTO users (id, username, email, password_hash, role, steam_id, faceit_nickname, faceit_elo, premier_rating, avatar_color, coins, is_banned, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
   `);
 
-  insertUser.run(adminId, 'azizbek_admin', 'admin@fragpulse.uz', hashPassword('Admin123!'), 'admin', '76561198812345001', 'azizbek_fp', 2380, 21450, '#FF6B1A', 500, now);
-  insertUser.run(playerId, 'xasan_cs2', 'player@fragpulse.uz', hashPassword('Player123!'), 'user', '76561198812345002', 'xasan_uz', 1840, 17200, '#0A84FF', 35, now);
-  insertUser.run(partnerId, 'sh4kh_media', 'partner@fragpulse.uz', hashPassword('Partner123!'), 'partner', '76561198812345003', 'sh4kh', 2110, 19600, '#30D158', 120, now);
-
-  const sampleMatches = [
-    { id: 'm_mirage_01', map: 'Mirage', src: 'FACEIT' as const, s1: 13, s2: 9, daysAgo: 0 },
-    { id: 'm_inferno_02', map: 'Inferno', src: 'Premier' as const, s1: 13, s2: 7, daysAgo: 1 },
-    { id: 'm_dust2_03', map: 'Dust2', src: 'FACEIT' as const, s1: 10, s2: 13, daysAgo: 2 },
-    { id: 'm_ancient_04', map: 'Ancient', src: 'Premier' as const, s1: 13, s2: 11, daysAgo: 3 },
-    { id: 'm_anubis_05', map: 'Anubis', src: 'Upload' as const, s1: 16, s2: 14, daysAgo: 5 },
-    { id: 'm_nuke_06', map: 'Nuke', src: 'FACEIT' as const, s1: 8, s2: 13, daysAgo: 6 },
-  ];
-
-  const insertMatch = db.prepare(`
-    INSERT INTO matches (
-      id, user_id, map_name, source, score_my, score_opp, result, duration_min, played_at,
-      my_kills, my_deaths, my_assists, my_adr, my_hs_pct, my_kast_pct, my_rating,
-      demo_filename, demo_size_mb, scoreboard_json, rounds_json, kills_json, metrics_json, highlights_json
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  for (const m of sampleMatches) {
-    const dt = new Date(Date.now() - m.daysAgo * 86400_000).toISOString();
-    for (const [uid, uname] of [
-      [adminId, 'azizbek_admin'],
-      [playerId, 'xasan_cs2'],
-    ] as const) {
-      const payload = buildRealisticMatchPayload({
-        id: `${m.id}_${uid === adminId ? 'a' : 'p'}`,
-        userId: uid,
-        myUsername: uname,
-        mapName: m.map,
-        source: m.src,
-        scoreMy: m.s1,
-        scoreOpp: m.s2,
-        playedAt: dt,
-      });
-      insertMatch.run(
-        payload.id, payload.user_id, payload.map_name, payload.source, payload.score_my, payload.score_opp,
-        payload.result, payload.duration_min, payload.played_at, payload.my_kills, payload.my_deaths,
-        payload.my_assists, payload.my_adr, payload.my_hs_pct, payload.my_kast_pct, payload.my_rating,
-        payload.demo_filename, payload.demo_size_mb, payload.scoreboard_json, payload.rounds_json,
-        payload.kills_json, payload.metrics_json, payload.highlights_json
-      );
-    }
-  }
-
-  const insertJob = db.prepare(`
-    INSERT INTO render_jobs (
-      id, user_id, username, match_id, map_name, highlight_id, title, highlight_type,
-      mode, options_json, coin_cost, status, progress, likes, views, is_public, created_at, completed_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
-  `);
-
-  const defaultOpts = JSON.stringify({
-    mode: 'single_highlight',
-    quality: '1080p',
-    fps: 120,
-    aspect: 'vertical',
-    hud: 'player',
-    xray: false,
-    voice_chat: true,
-    slow_mo: true,
-    include_deaths: false,
-    camera_shake: false,
-    keycap_overlay: false,
-    remove_watermark: false,
-    telegram_delivery: true,
-    music_track: 'Phonk Drift',
-    skybox: 'Default',
-  });
-
-  insertJob.run('job_seed_01', playerId, 'xasan_cs2', 'm_mirage_01_p', 'Mirage', 'm_mirage_01_p-hl-1', 'Ace on Mirage A-Site Hold (M4A1-S)', 'ace', 'single_highlight', defaultOpts, 2, 'completed', 100, 142, 1890, now, now);
-  insertJob.run('job_seed_02', adminId, 'azizbek_admin', 'm_inferno_02_a', 'Inferno', 'm_inferno_02_a-hl-2', '1v3 Banana Clutch AK-47', 'clutch', 'single_highlight', defaultOpts, 2, 'completed', 100, 98, 1240, now, now);
-  insertJob.run('job_seed_03', partnerId, 'sh4kh_media', 'm_ancient_04_p', 'Ancient', 'm_ancient_04_p-hl-3', '4K Mid Spray Transfer Montage', '4k', 'montage', defaultOpts, 3, 'completed', 100, 215, 3120, now, now);
+  // Keep only the admin account (zero fake/alpha sample users, matches, or clips!)
+  insertUser.run(adminId, 'azizbek_admin', 'admin@fragpulse.uz', hashPassword('Admin123!'), 'admin', null, null, 0, 0, '#60A5FA', 500, now);
 
   const insertHost = db.prepare(`
     INSERT INTO render_hosts (id, name, type, endpoint, region, status, gpu_model, active_jobs, max_jobs, last_heartbeat)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  insertHost.run('host_local_01', 'Local Simulation Worker', 'render_node', 'http://127.0.0.1:4000/internal/worker', 'Tashkent (Local)', 'online', 'Virtual HLAE + FFmpeg', 0, 4, now);
-  insertHost.run('host_cs2_01', 'CS2 Match Server #1 (Ready)', 'cs2_server', 'steam://connect/127.0.0.1:27015', 'Tashkent UZ', 'idle', 'CS2 Dedicated + GOTV', 0, 10, now);
-  insertHost.run('host_r2_01', 'Local Disk / S3 Demo Origin', 'demo_storage', 'local://backend/uploads', 'Local / R2 Ready', 'online', 'NVMe / S3 Bridge', 0, 100, now);
+  insertHost.run('host_cloud_01', 'CSUZDEMO Render Cloud Worker', 'render_node', 'https://csuzdemo-uz.onrender.com', 'Cloud 24/7', 'online', 'Node 24 + DemoParser2', 0, 4, now);
+  insertHost.run('host_supa_01', 'Supabase Cloud Storage', 'demo_storage', 'https://tkwlfvuzduzecdvrxycq.supabase.co', 'Supabase', 'online', 'S3 / Postgres', 0, 100, now);
 
   const insertPromo = db.prepare(`
     INSERT INTO promo_codes (code, partner_name, bonus_coins, uses_count, max_uses, is_active, created_at)
     VALUES (?, ?, ?, ?, ?, 1, ?)
   `);
-  insertPromo.run('FRAG2026', 'CSUZDEMO Launch', 15, 12, 1000, now);
-  insertPromo.run('UZCS2', 'Uzbek CS2 Community', 10, 44, 500, now);
-  insertPromo.run('SH4KH', 'sh4kh_media', 20, 19, 300, now);
+  insertPromo.run('CSUZ2026', 'CSUZDEMO Launch', 15, 0, 1000, now);
+  insertPromo.run('UZCS2', 'Uzbek CS2 Community', 10, 0, 500, now);
 
   const insertTx = db.prepare(`
     INSERT INTO coin_transactions (id, user_id, amount, type, description, created_at)
     VALUES (?, ?, ?, ?, ?, ?)
   `);
-  insertTx.run(`tx_${crypto.randomUUID().slice(0, 8)}`, playerId, 20, 'welcome_bonus', 'Welcome starter coins', now);
-  insertTx.run(`tx_${crypto.randomUUID().slice(0, 8)}`, playerId, 15, 'promo', 'Promo code FRAG2026', now);
   insertTx.run(`tx_${crypto.randomUUID().slice(0, 8)}`, adminId, 500, 'admin_grant', 'Admin account initial balance', now);
 }
 

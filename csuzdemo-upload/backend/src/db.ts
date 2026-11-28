@@ -59,6 +59,7 @@ export function initDb(customDbPath?: string): DatabaseSync {
       telegram_chat_id TEXT,
       telegram_username TEXT,
       preferred_lang TEXT NOT NULL DEFAULT 'uz',
+      faceit_stats_json TEXT,
       coins INTEGER NOT NULL DEFAULT 20,
       is_banned INTEGER NOT NULL DEFAULT 0,
       last_daily_claim TEXT,
@@ -189,6 +190,7 @@ export function initDb(customDbPath?: string): DatabaseSync {
     'ALTER TABLE users ADD COLUMN telegram_chat_id TEXT',
     'ALTER TABLE users ADD COLUMN telegram_username TEXT',
     "ALTER TABLE users ADD COLUMN preferred_lang TEXT NOT NULL DEFAULT 'uz'",
+    'ALTER TABLE users ADD COLUMN faceit_stats_json TEXT',
   ]) {
     try {
       db.exec(colSql);

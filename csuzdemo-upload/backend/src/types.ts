@@ -15,6 +15,7 @@ export interface UserRecord {
   telegram_chat_id: string | null;
   telegram_username: string | null;
   preferred_lang: 'uz' | 'ru' | 'en';
+  faceit_stats_json?: string | null;
   coins: number;
   is_banned: number;
   last_daily_claim: string | null;
@@ -35,6 +36,7 @@ export interface PublicUser {
   telegram_chat_id: string | null;
   telegram_username: string | null;
   preferred_lang: 'uz' | 'ru' | 'en';
+  faceit_stats_json?: string | null;
   coins: number;
   is_banned: boolean;
   last_daily_claim: string | null;

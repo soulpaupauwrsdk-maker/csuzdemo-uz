@@ -20,23 +20,55 @@ function getFaceitLevel(elo: number): { level: number; nextElo: number; pct: num
 }
 
 export const StatsPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [matches, setMatches] = useState<MatchListItem[]>([]);
   const [trendMetric, setTrendMetric] = useState<'my_rating' | 'my_adr' | 'my_hs_pct'>('my_rating');
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     apiFetch<{ items: MatchListItem[] }>('/matches').then((res) => setMatches(res.items || []));
   }, []);
 
-  const total = matches.length;
-  const wins = matches.filter((m) => m.result === 'win').length;
-  const winrate = total ? Math.round((wins / total) * 100) : 0;
-  const avgRating = total ? (matches.reduce((s, m) => s + m.my_rating, 0) / total).toFixed(2) : '0.00';
-  const avgAdr = total ? Math.round(matches.reduce((s, m) => s + m.my_adr, 0) / total) : 0;
-  const avgHs = total ? Math.round(matches.reduce((s, m) => s + m.my_hs_pct, 0) / total) : 0;
+  const faceitStats = (() => {
+    try {
+      return user?.faceit_stats_json
+        ? (JSON.parse(user.faceit_stats_json) as {
+            matches: number;
+            wins: number;
+            win_rate: number;
+            kd_ratio: string;
+            hs_pct: number;
+            longest_streak: number;
+          })
+        : null;
+    } catch {
+      return null;
+    }
+  })();
 
-  const elo = user?.faceit_elo || 1000;
-  const faceit = getFaceitLevel(elo);
+  const handleSyncStats = async () => {
+    setSyncing(true);
+    try {
+      await apiFetch('/matches/sync', { method: 'POST' });
+      await refreshUser();
+      const res = await apiFetch<{ items: MatchListItem[] }>('/matches');
+      setMatches(res.items || []);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const total = faceitStats?.matches || matches.length;
+  const wins = faceitStats?.wins || matches.filter((m) => m.result === 'win').length;
+  const winrate = faceitStats?.win_rate || (matches.length ? Math.round((wins / matches.length) * 100) : 0);
+  const avgRating = matches.length
+    ? (matches.reduce((s, m) => s + m.my_rating, 0) / matches.length).toFixed(2)
+    : faceitStats?.kd_ratio || '—';
+  const avgAdr = matches.length ? Math.round(matches.reduce((s, m) => s + m.my_adr, 0) / matches.length) : 0;
+  const avgHs = faceitStats?.hs_pct || (matches.length ? Math.round(matches.reduce((s, m) => s + m.my_hs_pct, 0) / matches.length) : 0);
+
+  const elo = user?.faceit_elo || 0;
+  const faceit = getFaceitLevel(elo || 1000);
 
   const trendItems = [...matches].reverse().slice(-10);
   const maxTrend = Math.max(
@@ -67,14 +99,25 @@ export const StatsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="w-full md:w-72 space-y-1.5">
+        <div className="w-full md:w-80 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold">FACEIT F{faceit.level} · {elo} ELO</span>
-            <span className="opacity-60">F{Math.min(10, faceit.level + 1)} gacha {Math.max(0, faceit.nextElo - elo)} ELO</span>
+            <span className="font-semibold">
+              {elo > 0 ? `FACEIT F${faceit.level} · ${elo} ELO` : 'FACEIT ulanmagan'}
+            </span>
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={handleSyncStats}
+              className="fp-btn-secondary px-3 py-1 text-[11px]"
+            >
+              {syncing ? 'Yuklanmoqda...' : 'Sinxronlash'}
+            </button>
           </div>
-          <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-            <div className="h-full rounded-full bg-[#60A5FA]" style={{ width: `${faceit.pct}%` }} />
-          </div>
+          {elo > 0 && (
+            <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-full rounded-full bg-[#60A5FA]" style={{ width: `${faceit.pct}%` }} />
+            </div>
+          )}
         </div>
       </div>
 

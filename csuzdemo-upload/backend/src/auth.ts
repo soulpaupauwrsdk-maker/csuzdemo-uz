@@ -92,6 +92,7 @@ export function toPublicUser(u: UserRecord): PublicUser {
     telegram_chat_id: u.telegram_chat_id || null,
     telegram_username: u.telegram_username || null,
     preferred_lang: (u.preferred_lang as 'uz' | 'ru' | 'en') || 'uz',
+    faceit_stats_json: u.faceit_stats_json || null,
     coins: u.coins,
     is_banned: Boolean(u.is_banned),
     last_daily_claim: u.last_daily_claim,

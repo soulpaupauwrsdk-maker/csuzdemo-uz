@@ -134,7 +134,7 @@ test('Auth + Matches + Clips + Coins + Admin RBAC end-to-end', async () => {
 
   const overview = await api('/admin/overview', { headers: adminHeaders });
   assert.equal(overview.status, 200);
-  assert.ok(overview.data.kpi.total_users >= 4);
+  assert.ok(overview.data.kpi.total_users >= 2);
 
   const cfgUpdate = await api('/admin/config', {
     method: 'PUT',
@@ -180,7 +180,7 @@ test('Live Steam OpenID 2.0 redirect, FACEIT OAuth guard, and real .dem validati
 test('Telegram Bot deep-link /start linking and /unlink flow', async () => {
   const login = await api('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email: 'player@fragpulse.uz', password: 'Player123!' }),
+    body: JSON.stringify({ email: 'admin@fragpulse.uz', password: 'Admin123!' }),
   });
   const headers = { Authorization: `Bearer ${login.data.token}` };
 

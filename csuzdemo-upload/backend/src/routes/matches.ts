@@ -424,14 +424,40 @@ matchesRouter.post('/sync', requireAuth, async (req: AuthedRequest, res) => {
     };
 
     const db = getDb();
-    db.prepare('UPDATE users SET faceit_nickname = ?, faceit_elo = ? WHERE id = ?').run(
+
+    // Fetch real FACEIT CS2 lifetime stats for this player
+    let faceitStatsPayload: Record<string, unknown> | null = null;
+    try {
+      const stRes = await fetch(
+        `https://open.faceit.com/data/v4/players/${player.player_id}/stats/cs2`,
+        { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(8000) }
+      );
+      if (stRes.ok) {
+        const stJson = (await stRes.json()) as { lifetime?: Record<string, unknown> };
+        const lt = stJson.lifetime || {};
+        faceitStatsPayload = {
+          matches: Number(lt['Matches'] || 0),
+          wins: Number(lt['Wins'] || 0),
+          win_rate: Number(lt['Win Rate %'] || 0),
+          kd_ratio: String(lt['Average K/D Ratio'] || '0.00'),
+          hs_pct: Number(lt['Average Headshots %'] || 0),
+          longest_streak: Number(lt['Longest Win Streak'] || 0),
+          recent_results: Array.isArray(lt['Recent Results']) ? lt['Recent Results'] : [],
+        };
+      }
+    } catch {
+      // Optional enrichment
+    }
+
+    db.prepare('UPDATE users SET faceit_nickname = ?, faceit_elo = ?, faceit_stats_json = COALESCE(?, faceit_stats_json) WHERE id = ?').run(
       player.nickname,
       player.games?.cs2?.faceit_elo || req.user!.faceit_elo,
+      faceitStatsPayload ? JSON.stringify(faceitStatsPayload) : null,
       req.user!.id
     );
 
     const histRes = await fetch(
-      `https://open.faceit.com/data/v4/players/${player.player_id}/history?game=cs2&limit=30`,
+      `https://open.faceit.com/data/v4/players/${player.player_id}/history?game=cs2&limit=25`,
       { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(10000) }
     );
     if (!histRes.ok) {
@@ -448,9 +474,37 @@ matchesRouter.post('/sync', requireAuth, async (req: AuthedRequest, res) => {
       }>;
     };
 
+    const rawItems = hist.items || [];
+    // Enrich top 12 matches in parallel with real map name + real demo_url from FACEIT match details
+    const detailMap = new Map<string, { map: string; demoUrl: string | null }>();
+    await Promise.all(
+      rawItems.slice(0, 12).map(async (item) => {
+        try {
+          const mRes = await fetch(
+            `https://open.faceit.com/data/v4/matches/${encodeURIComponent(item.match_id)}`,
+            { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(6000) }
+          );
+          if (mRes.ok) {
+            const mData = (await mRes.json()) as {
+              voting?: { map?: { pick?: string[] } };
+              demo_url?: string[];
+            };
+            const rawPick = mData.voting?.map?.pick?.[0] || 'Mirage';
+            const cleanMap = rawPick.replace(/^de_|^cs_/i, '');
+            const prettyMap = cleanMap.charAt(0).toUpperCase() + cleanMap.slice(1).toLowerCase();
+            detailMap.set(item.match_id, {
+              map: prettyMap,
+              demoUrl: mData.demo_url?.[0] || null,
+            });
+          }
+        } catch {
+          // Keep fallback
+        }
+      })
+    );
+
     let discoveredCount = 0;
-    const maps = ['Mirage', 'Dust2', 'Inferno', 'Ancient', 'Anubis', 'Nuke'];
-    for (const [idx, item] of (hist.items || []).entries()) {
+    for (const item of rawItems) {
       const id = `disc_${item.match_id.slice(0, 18)}`;
       const myFaction = Object.entries(item.teams || {}).find(([, t]) =>
         (t.players || []).some((p) => p.player_id === player.player_id)
@@ -462,21 +516,24 @@ matchesRouter.post('/sync', requireAuth, async (req: AuthedRequest, res) => {
         : Number(Object.values(scores)[1] ?? 0);
       const result = myScore > oppScore ? 'win' : myScore < oppScore ? 'loss' : 'draw';
       const roomUrl = (item.faceit_url || `https://www.faceit.com/en/cs2/room/${item.match_id}`).replace('{lang}', 'en');
+      const det = detailMap.get(item.match_id);
 
       db.prepare(`
-        INSERT OR IGNORE INTO discovered_matches
+        INSERT INTO discovered_matches
         (id, user_id, external_id, source, map_name, score_my, score_opp, result, played_at, room_url, demo_url, is_imported)
-        VALUES (?, ?, ?, 'FACEIT', ?, ?, ?, ?, ?, ?, NULL, 0)
+        VALUES (?, ?, ?, 'FACEIT', ?, ?, ?, ?, ?, ?, ?, 0)
+        ON CONFLICT(id) DO UPDATE SET map_name = excluded.map_name, demo_url = COALESCE(excluded.demo_url, demo_url)
       `).run(
         id,
         req.user!.id,
         item.match_id,
-        maps[idx % maps.length],
+        det?.map || 'CS2',
         myScore,
         oppScore,
         result,
         new Date((item.finished_at || Date.now() / 1000) * 1000).toISOString(),
-        roomUrl
+        roomUrl,
+        det?.demoUrl || null
       );
       discoveredCount++;
     }
@@ -484,8 +541,9 @@ matchesRouter.post('/sync', requireAuth, async (req: AuthedRequest, res) => {
     res.json({
       nickname: player.nickname,
       faceit_elo: player.games?.cs2?.faceit_elo || 0,
+      faceit_stats: faceitStatsPayload,
       discovered: discoveredCount,
-      message: `${player.nickname} uchun ${discoveredCount} ta FACEIT o‘yini sinxronlandi!`,
+      message: `${player.nickname} (ELO ${player.games?.cs2?.faceit_elo || 0}) uchun ${discoveredCount} ta real FACEIT o‘yini sinxronlandi!`,
     });
   } catch {
     res.status(502).json({ detail: 'FACEIT serveriga ulanib bo‘lmadi.' });
