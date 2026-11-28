@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Backpack,
   BarChart3,
+  Bell,
   BookOpen,
   Box,
   Clapperboard,
@@ -167,6 +168,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <span className="w-2 h-2 rounded-full bg-[#60A5FA]" />
               <span>Telegram Bot</span>
             </button>
+
+            <Link
+              to="/clips"
+              aria-label="Notifications"
+              className="p-2 rounded-full fp-pill relative hover:border-white/30"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#60A5FA] absolute top-1.5 right-1.5" />
+            </Link>
 
             {user && (
               <Link

@@ -1,4 +1,5 @@
 import { getDb } from './db.js';
+import { syncSecretsToSupabase } from './supabase.js';
 
 export type IntegrationKey =
   | 'STEAM_API_KEY'
@@ -34,6 +35,12 @@ export function setIntegrationValue(key: IntegrationKey, value: string): void {
   db.prepare(
     'INSERT INTO app_secrets (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
   ).run(key, clean, new Date().toISOString());
+
+  // Mirror all saved secrets to Supabase so Render redeploys never lose FACEIT_API_KEY
+  const allRows = db.prepare('SELECT key, value FROM app_secrets').all() as Array<{ key: string; value: string }>;
+  const map: Record<string, string> = {};
+  for (const r of allRows) map[r.key] = r.value;
+  void syncSecretsToSupabase(map);
 }
 
 export function getPublicBaseUrl(): string {

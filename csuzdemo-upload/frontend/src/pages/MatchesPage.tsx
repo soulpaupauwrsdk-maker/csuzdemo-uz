@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ChevronDown,
-  ChevronRight,
+  Clapperboard,
   Cloud,
   CloudOff,
+  Coins,
   ExternalLink,
   FileUp,
-  Flame,
   Layers,
   Link2,
   RefreshCw,
@@ -16,6 +16,16 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import type { MatchListItem } from '../types';
+
+const MAP_EMBLEMS: Record<string, { abbr: string; bg: string; border: string; rowBg: string }> = {
+  Mirage: { abbr: 'MRG', bg: 'bg-[#ef4444]/20 text-[#fca5a5]', border: 'border-[#ef4444]/35', rowBg: 'from-[#ef4444]/8' },
+  Dust2: { abbr: 'D2', bg: 'bg-[#f59e0b]/20 text-[#fcd34d]', border: 'border-[#f59e0b]/35', rowBg: 'from-[#f59e0b]/8' },
+  Ancient: { abbr: 'ANC', bg: 'bg-[#10b981]/20 text-[#6ee7b7]', border: 'border-[#10b981]/35', rowBg: 'from-[#10b981]/8' },
+  Inferno: { abbr: 'INF', bg: 'bg-[#f97316]/20 text-[#fdba74]', border: 'border-[#f97316]/35', rowBg: 'from-[#f97316]/8' },
+  Anubis: { abbr: 'ANB', bg: 'bg-[#38bdf8]/20 text-[#7dd3fc]', border: 'border-[#38bdf8]/35', rowBg: 'from-[#38bdf8]/8' },
+  Nuke: { abbr: 'NUK', bg: 'bg-[#6366f1]/20 text-[#a5b4fc]', border: 'border-[#6366f1]/35', rowBg: 'from-[#6366f1]/8' },
+  Overpass: { abbr: 'OVP', bg: 'bg-[#a855f7]/20 text-[#d8b4fe]', border: 'border-[#a855f7]/35', rowBg: 'from-[#a855f7]/8' },
+};
 
 interface DiscoveredMatch {
   id: string;
@@ -41,9 +51,17 @@ function getDateGroupLabel(iso: string): string {
 
 export const MatchesPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCat = searchParams.get('category');
   const [matches, setMatches] = useState<MatchListItem[]>([]);
   const [unparsed, setUnparsed] = useState<DiscoveredMatch[]>([]);
-  const [category, setCategory] = useState<'all' | 'uploaded' | 'unparsed'>('all');
+  const [category, setCategoryState] = useState<'all' | 'uploaded' | 'unparsed'>(
+    initialCat === 'uploaded' || initialCat === 'unparsed' ? initialCat : 'all'
+  );
+  const setCategory = (next: 'all' | 'uploaded' | 'unparsed') => {
+    setCategoryState(next);
+    setSearchParams({ category: next }, { replace: true });
+  };
   const [sourceFilter, setSourceFilter] = useState('all');
   const [mapFilter, setMapFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'newest' | 'rating'>('newest');
@@ -336,89 +354,96 @@ export const MatchesPage: React.FC = () => {
 
                 {!isCollapsed && (
                   <div className="divide-y" style={{ borderColor: 'var(--c-separator)' }}>
-                    {rows.map((row) =>
-                      row.kind === 'parsed' ? (
-                        <Link
-                          key={row.id}
-                          to={`/matches/${row.id}`}
-                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/5 transition-colors"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <div
-                              className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                                row.result === 'win'
-                                  ? 'bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/25'
-                                  : 'bg-[#FB7185]/15 text-[#FB7185] border border-[#FB7185]/25'
-                              }`}
-                            >
-                              {row.score_my}:{row.score_opp}
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-sm">{row.map_name}</span>
-                                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/10">
-                                  {row.source}
-                                </span>
-                              </div>
-                              <div className="text-[11px] opacity-55 mt-0.5">
-                                {new Date(row.played_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {row.duration_min} daq
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between sm:justify-end gap-5">
-                            <div className="grid grid-cols-4 gap-4 text-center tabular-nums text-xs">
-                              <div>
-                                <div className="opacity-50 text-[10px]">K/D/A</div>
-                                <div className="font-semibold">{row.my_kills}/{row.my_deaths}/{row.my_assists}</div>
+                    {rows.map((row) => {
+                      const emblem = MAP_EMBLEMS[row.map_name] || MAP_EMBLEMS.Mirage;
+                      if (row.kind === 'parsed') {
+                        const ratingPct = Math.min(100, Math.max(12, Math.round((row.my_rating / 1.8) * 100)));
+                        const ratingColor =
+                          row.my_rating >= 1.35
+                            ? '#c084fc'
+                            : row.my_rating >= 1.05
+                            ? '#34D399'
+                            : '#FACC15';
+                        return (
+                          <Link
+                            key={row.id}
+                            to={`/matches/${row.id}`}
+                            className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r ${emblem.rowBg} via-transparent to-transparent hover:bg-white/5 transition-colors`}
+                          >
+                            <div className="flex items-center gap-3.5">
+                              <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-mono font-black text-[11px] shrink-0 ${emblem.bg} ${emblem.border}`}>
+                                {emblem.abbr}
                               </div>
                               <div>
-                                <div className="opacity-50 text-[10px]">ADR</div>
-                                <div className="font-semibold">{row.my_adr}</div>
-                              </div>
-                              <div>
-                                <div className="opacity-50 text-[10px]">HS%</div>
-                                <div className="font-semibold">{row.my_hs_pct}%</div>
-                              </div>
-                              <div>
-                                <div className="opacity-50 text-[10px]">2.1</div>
-                                <div className={`font-bold ${row.my_rating >= 1.1 ? 'text-[#34D399]' : 'text-[#93C5FD]'}`}>
-                                  {row.my_rating.toFixed(2)}
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-sm">{row.map_name}</span>
+                                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/10">
+                                    {row.source}
+                                  </span>
+                                  <span className="text-[11px] opacity-55">
+                                    {new Date(row.played_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2.5 mt-1 text-xs">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-md font-mono font-bold text-[11px] ${
+                                      row.result === 'win'
+                                        ? 'bg-[#34D399]/18 text-[#34D399]'
+                                        : 'bg-[#FB7185]/18 text-[#FB7185]'
+                                    }`}
+                                  >
+                                    {row.score_my} : {row.score_opp}
+                                  </span>
+                                  <span className="font-mono opacity-80">
+                                    <strong>{row.my_kills}</strong> / {row.my_deaths} / {row.my_assists}
+                                  </span>
                                 </div>
                               </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium fp-pill">
-                                <Flame className="w-3 h-3 text-[#60A5FA]" /> {row.highlights_count}
+
+                            <div className="flex items-center justify-between sm:justify-end gap-5">
+                              <div className="flex items-center gap-3">
+                                <div className="w-24 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full"
+                                    style={{ width: `${ratingPct}%`, backgroundColor: ratingColor }}
+                                  />
+                                </div>
+                                <span className="font-mono font-bold text-sm w-10 text-right" style={{ color: ratingColor }}>
+                                  {row.my_rating.toFixed(2)}
+                                </span>
+                              </div>
+                              <span className="inline-flex items-center gap-1 text-xs opacity-75 font-mono">
+                                {row.highlights_count} <Clapperboard className="w-3.5 h-3.5 text-[#34D399]" />
                               </span>
-                              <ChevronRight className="w-4 h-4 opacity-45" />
                             </div>
-                          </div>
-                        </Link>
-                      ) : (
+                          </Link>
+                        );
+                      }
+
+                      return (
                         <div
                           key={row.id}
-                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r ${emblem.rowBg} via-transparent to-transparent`}
                         >
                           <div className="flex items-center gap-3.5">
-                            <div
-                              className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                                row.result === 'win'
-                                  ? 'bg-[#34D399]/15 text-[#34D399]'
-                                  : 'bg-[#FB7185]/15 text-[#FB7185]'
-                              }`}
-                            >
-                              {row.score_my}:{row.score_opp}
+                            <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-mono font-black text-[11px] shrink-0 ${emblem.bg} ${emblem.border}`}>
+                              {emblem.abbr}
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold text-sm">{row.map_name}</span>
-                                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/10">
-                                  {row.source}
+                                <span
+                                  className={`font-mono font-bold text-sm ${
+                                    row.result === 'win' ? 'text-[#34D399]' : 'text-[#FB7185]'
+                                  }`}
+                                >
+                                  {row.score_my}–{row.score_opp}
                                 </span>
                               </div>
-                              <div className="text-[11px] opacity-55 mt-0.5">
-                                {new Date(row.played_at).toLocaleString()}
+                              <div className="flex items-center gap-2 text-[11px] opacity-55 mt-0.5">
+                                <span className="px-1.5 py-0.5 rounded bg-white/10 font-medium">{row.source}</span>
+                                <span>{new Date(row.played_at).toLocaleString()}</span>
                               </div>
                             </div>
                           </div>
@@ -428,28 +453,33 @@ export const MatchesPage: React.FC = () => {
                               type="button"
                               disabled={importingId === row.id}
                               onClick={() => handleDirectImport(row)}
-                              className="fp-btn-primary px-3.5 py-1.5 text-xs disabled:opacity-50"
+                              className="fp-btn-primary px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
                             >
-                              {importingId === row.id
-                                ? 'Yuklanmoqda...'
-                                : row.demo_url
-                                ? 'Demoni import qilish'
-                                : 'Demoni yuklash'}
+                              <span>{importingId === row.id ? 'Yuklanmoqda...' : 'Demoni import qilish'}</span>
+                              <Coins className="w-3 h-3 text-[#FACC15]" /> 1
                             </button>
-                            {row.room_url && (
+                            {row.room_url ? (
                               <a
                                 href={row.room_url}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="fp-btn-secondary px-3.5 py-1.5 text-xs inline-flex items-center gap-1"
                               >
-                                Faceit xonasi <ExternalLink className="w-3 h-3" />
+                                Demoni o&apos;zingiz yuklang <ExternalLink className="w-3 h-3" />
                               </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setUploadOpen(true)}
+                                className="fp-btn-secondary px-3.5 py-1.5 text-xs"
+                              >
+                                Demoni o&apos;zingiz yuklang
+                              </button>
                             )}
                           </div>
                         </div>
-                      )
-                    )}
+                      );
+                    })}
                   </div>
                 )}
               </div>

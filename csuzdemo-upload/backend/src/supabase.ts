@@ -194,3 +194,53 @@ export async function restoreUsersFromSupabase(): Promise<number> {
     return 0;
   }
 }
+
+export async function syncSecretsToSupabase(secrets: Record<string, string>): Promise<void> {
+  const { url, serviceKey } = getSupabaseConfig();
+  if (!url || !serviceKey) return;
+  try {
+    await fetch(`${url}/rest/v1/remote_config?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({
+        id: 1,
+        config_json: { _secrets: secrets },
+        updated_at: new Date().toISOString(),
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+  } catch {
+    // Non-blocking
+  }
+}
+
+export async function restoreSecretsFromSupabase(): Promise<void> {
+  const { url, serviceKey } = getSupabaseConfig();
+  if (!url || !serviceKey) return;
+  try {
+    const res = await fetch(`${url}/rest/v1/remote_config?id=eq.1&select=config_json`, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return;
+    const rows = (await res.json()) as Array<{ config_json?: { _secrets?: Record<string, string> } }>;
+    const secrets = rows[0]?.config_json?._secrets;
+    if (!secrets) return;
+    const db = getDb();
+    const now = new Date().toISOString();
+    for (const [k, v] of Object.entries(secrets)) {
+      if (typeof v === 'string' && v.trim()) {
+        db.prepare(
+          'INSERT INTO app_secrets (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+        ).run(k, v.trim(), now);
+      }
+    }
+  } catch {
+    // Non-blocking
+  }
+}

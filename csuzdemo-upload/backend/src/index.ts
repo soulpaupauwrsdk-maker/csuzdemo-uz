@@ -7,7 +7,7 @@ import { initDb } from './db.js';
 import { seedDatabase } from './seed.js';
 import { startRenderWorker } from './worker.js';
 import { startTelegramBotPolling } from './telegramBot.js';
-import { ensureSupabaseBuckets, restoreUsersFromSupabase } from './supabase.js';
+import { ensureSupabaseBuckets, restoreSecretsFromSupabase, restoreUsersFromSupabase } from './supabase.js';
 import { publicRouter } from './routes/public.js';
 import { authRouter } from './routes/auth.js';
 import { matchesRouter } from './routes/matches.js';
@@ -64,6 +64,7 @@ if (isMainModule) {
   startRenderWorker();
   startTelegramBotPolling();
   void ensureSupabaseBuckets();
+  void restoreSecretsFromSupabase();
   void restoreUsersFromSupabase();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[FRAGPULSE API] Listening on http://localhost:${PORT}`);
