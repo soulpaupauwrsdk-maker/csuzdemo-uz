@@ -9,8 +9,8 @@ import { requireAuth, type AuthedRequest } from '../auth.js';
 import { buildRealisticMatchPayload } from '../seed.js';
 import { parseRealCs2Demo } from '../demoParser.js';
 import { getIntegrationValue } from '../integrations.js';
-import { restoreSecretsFromSupabase, uploadDemoToSupabase } from '../supabase.js';
-import type { MatchRecord } from '../types.js';
+import { restoreSecretsFromSupabase, syncUserToSupabase, uploadDemoToSupabase } from '../supabase.js';
+import type { MatchRecord, UserRecord } from '../types.js';
 
 export const matchesRouter = Router();
 
@@ -777,6 +777,10 @@ export async function syncUserFaceitMatches(user: {
     faceitStatsPayload ? JSON.stringify(faceitStatsPayload) : null,
     user.id
   );
+  const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as unknown as UserRecord | undefined;
+  if (updatedUser) {
+    void syncUserToSupabase(updatedUser);
+  }
 
   const histRes = await fetch(
     `https://open.faceit.com/data/v4/players/${player.player_id}/history?game=cs2&limit=100`,

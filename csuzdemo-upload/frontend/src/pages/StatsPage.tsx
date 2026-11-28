@@ -91,6 +91,7 @@ export const StatsPage: React.FC = () => {
   const [discovered, setDiscovered] = useState<DiscoveredBrief[]>([]);
   const [trendMetric, setTrendMetric] = useState<'rating' | 'adr' | 'hs'>('rating');
   const [syncing, setSyncing] = useState(false);
+  const [autoSynced, setAutoSynced] = useState(false);
 
   useEffect(() => {
     apiFetch<{ items: MatchListItem[]; unparsed?: DiscoveredBrief[] }>('/matches')
@@ -109,6 +110,22 @@ export const StatsPage: React.FC = () => {
       return null;
     }
   }, [user?.faceit_stats_json]);
+
+  useEffect(() => {
+    if (!autoSynced && user && !fStats && (user.steam_id || user.faceit_nickname)) {
+      setAutoSynced(true);
+      setSyncing(true);
+      apiFetch('/matches/sync', { method: 'POST' })
+        .then(() => refreshUser())
+        .then(() => apiFetch<{ items: MatchListItem[]; unparsed?: DiscoveredBrief[] }>('/matches'))
+        .then((res) => {
+          setMatches(res.items || []);
+          setDiscovered(res.unparsed || []);
+        })
+        .catch(() => undefined)
+        .finally(() => setSyncing(false));
+    }
+  }, [autoSynced, user, fStats, refreshUser]);
 
   const handleSync = async () => {
     setSyncing(true);

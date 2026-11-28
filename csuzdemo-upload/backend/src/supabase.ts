@@ -199,6 +199,19 @@ export async function syncSecretsToSupabase(secrets: Record<string, string>): Pr
   const { url, serviceKey } = getSupabaseConfig();
   if (!url || !serviceKey) return;
   try {
+    // Always merge with existing Supabase secrets so a partial write can NEVER wipe another key
+    let existing: Record<string, string> = {};
+    const getRes = await fetch(`${url}/rest/v1/remote_config?id=eq.1&select=config_json`, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (getRes.ok) {
+      const rows = (await getRes.json()) as Array<{ config_json?: { _secrets?: Record<string, string> } }>;
+      if (rows[0]?.config_json?._secrets && typeof rows[0].config_json._secrets === 'object') {
+        existing = rows[0].config_json._secrets;
+      }
+    }
+    const merged = { ...existing, ...secrets };
     await fetch(`${url}/rest/v1/remote_config?on_conflict=id`, {
       method: 'POST',
       headers: {
@@ -209,7 +222,7 @@ export async function syncSecretsToSupabase(secrets: Record<string, string>): Pr
       },
       body: JSON.stringify({
         id: 1,
-        config_json: { _secrets: secrets },
+        config_json: { _secrets: merged },
         updated_at: new Date().toISOString(),
       }),
       signal: AbortSignal.timeout(6000),

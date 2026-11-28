@@ -61,12 +61,13 @@ const isMainModule =
 if (isMainModule) {
   const PORT = Number(process.env.PORT || 4000);
   const app = createApp();
-  startRenderWorker();
-  startTelegramBotPolling();
-  void ensureSupabaseBuckets();
-  void restoreSecretsFromSupabase();
-  void restoreUsersFromSupabase();
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[FRAGPULSE API] Listening on http://localhost:${PORT}`);
-  });
+  void (async () => {
+    await Promise.all([restoreSecretsFromSupabase(), restoreUsersFromSupabase()]);
+    startRenderWorker();
+    startTelegramBotPolling();
+    void ensureSupabaseBuckets();
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`[FRAGPULSE API] Listening on http://localhost:${PORT}`);
+    });
+  })();
 }
