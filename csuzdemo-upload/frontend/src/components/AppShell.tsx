@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Backpack,
@@ -29,6 +29,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { user, theme, toggleTheme, logout } = useAuth();
   const { lang, setLang, t } = useI18n();
   const navigate = useNavigate();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notifUnread, setNotifUnread] = useState(true);
 
   const mainNav = [
     { to: '/stats', label: 'Statistika', icon: BarChart3 },
@@ -169,14 +172,39 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <span>Telegram Bot</span>
             </button>
 
-            <Link
-              to="/clips"
-              aria-label="Notifications"
-              className="p-2 rounded-full fp-pill relative hover:border-white/30"
-            >
-              <Bell className="w-3.5 h-3.5" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#60A5FA] absolute top-1.5 right-1.5" />
-            </Link>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  setProfileMenuOpen(false);
+                }}
+                aria-label="Bildirishnomalar"
+                className="p-2 rounded-full fp-pill relative hover:border-white/30 cursor-pointer"
+              >
+                <Bell className="w-3.5 h-3.5" />
+                {notifUnread && <span className="w-1.5 h-1.5 rounded-full bg-[#60A5FA] absolute top-1.5 right-1.5" />}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-72 fp-card p-3.5 space-y-2.5 z-50 shadow-2xl">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold">Bildirishnomalar</span>
+                    <button
+                      type="button"
+                      onClick={() => setNotifUnread(false)}
+                      className="text-[11px] text-[#93C5FD] hover:underline cursor-pointer"
+                    >
+                      Hammasini o&apos;qilgan
+                    </button>
+                  </div>
+                  <div className="text-xs opacity-70 p-2.5 rounded-xl bg-white/5 space-y-1">
+                    <div className="font-medium text-white">CSUZDEMO tayyor</div>
+                    <div>Yangi tahlil qilingan o&apos;yinlar va tayyor MP4 kliplaringiz shu yerda hamda Telegram botda ko&apos;rinadi.</div>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {user && (
               <Link
@@ -220,28 +248,60 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </button>
 
             {user && (
-              <Link
-                to="/profile"
-                className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full fp-pill"
-              >
-                {user.avatar_url ? (
-                  <img
-                    src={user.avatar_url}
-                    alt={user.username}
-                    className="w-6 h-6 rounded-full object-cover border border-white/20"
-                  />
-                ) : (
-                  <span
-                    className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
-                    style={{ backgroundColor: user.avatar_color }}
-                  >
-                    {user.username.slice(0, 1).toUpperCase()}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen((v) => !v);
+                    setNotifOpen(false);
+                  }}
+                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full fp-pill cursor-pointer"
+                >
+                  {user.avatar_url ? (
+                    <img
+                      src={user.avatar_url}
+                      alt={user.username}
+                      className="w-6 h-6 rounded-full object-cover border border-white/20"
+                    />
+                  ) : (
+                    <span
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+                      style={{ backgroundColor: user.avatar_color }}
+                    >
+                      {user.username.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="hidden sm:inline text-xs font-semibold max-w-[110px] truncate">
+                    {user.username}
                   </span>
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-48 fp-card p-2 space-y-1 z-50 shadow-2xl text-xs">
+                    <Link
+                      to="/profile"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl hover:bg-white/8"
+                    >
+                      Profilim &amp; Integratsiya
+                    </Link>
+                    <Link
+                      to="/stats"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl hover:bg-white/8"
+                    >
+                      Statistika
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/8 text-[#FB7185] cursor-pointer"
+                    >
+                      Chiqish
+                    </button>
+                  </div>
                 )}
-                <span className="hidden sm:inline text-xs font-semibold max-w-[110px] truncate">
-                  {user.username}
-                </span>
-              </Link>
+              </div>
             )}
           </div>
         </header>
