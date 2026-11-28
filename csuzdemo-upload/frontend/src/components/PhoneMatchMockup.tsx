@@ -3,7 +3,7 @@ import { Flame, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const MOCK_PLAYERS = [
-  { init: 'A', color: '#00E5A0', name: 'azizbek', kd: '24/14', rating: '1.38', hi: true },
+  { init: 'A', color: '#60A5FA', name: 'azizbek', kd: '24/14', rating: '1.38', hi: true },
   { init: 'S', color: '#0A84FF', name: 'sardor_awp', kd: '19/15', rating: '1.18', hi: false },
   { init: 'B', color: '#30D158', name: 'bekzod_k', kd: '17/16', rating: '1.05', hi: false },
   { init: 'R', color: '#BF5AF2', name: 'rustam99', kd: '15/17', rating: '0.94', hi: false },
@@ -24,7 +24,7 @@ export const PhoneMatchMockup: React.FC = () => {
           <span className="text-[10px] text-white/60">5G</span>
         </div>
 
-        <div className="text-xs font-medium text-[#38BDF8] mb-2">&lsaquo; Matches</div>
+        <div className="text-xs font-medium text-[#93C5FD] mb-2">&lsaquo; Matches</div>
 
         {/* Map Score Banner */}
         <div className="relative rounded-2xl overflow-hidden p-4 mb-3 bg-gradient-to-br from-[#3a2818] via-[#221b14] to-[#141416] border border-white/10">
@@ -67,7 +67,7 @@ export const PhoneMatchMockup: React.FC = () => {
               <div
                 key={p.name}
                 className={`flex items-center justify-between px-3 py-2 text-xs ${
-                  p.hi ? 'bg-[#00E5A0]/12' : ''
+                  p.hi ? 'bg-[#60A5FA]/12' : ''
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -87,7 +87,7 @@ export const PhoneMatchMockup: React.FC = () => {
                         ? 'text-[#30D158]'
                         : Number(p.rating) >= 1.0
                         ? 'text-white/90'
-                        : 'text-[#38BDF8]'
+                        : 'text-[#93C5FD]'
                     }`}
                   >
                     {p.rating}
@@ -136,7 +136,7 @@ export const PhoneMatchMockup: React.FC = () => {
               <text x="148" y="102" fill="rgba(255,255,255,0.45)" fontSize="9" fontWeight="700">B SITE</text>
             </svg>
             <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[10px] text-white/75">
-              <span className="inline-flex items-center gap-1"><Play className="w-3 h-3 text-[#00E5A0]" /> Round 7 · 0:42</span>
+              <span className="inline-flex items-center gap-1"><Play className="w-3 h-3 text-[#60A5FA]" /> Round 7 · 0:42</span>
               <span>1.0x</span>
             </div>
           </div>
@@ -145,7 +145,7 @@ export const PhoneMatchMockup: React.FC = () => {
         {/* Highlight CTA */}
         <div className="flex items-center justify-between rounded-2xl bg-[#1C1C1E] border border-white/8 p-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#00E5A0]/18 flex items-center justify-center text-[#00E5A0]">
+            <div className="w-8 h-8 rounded-xl bg-[#60A5FA]/18 flex items-center justify-center text-[#60A5FA]">
               <Flame className="w-4 h-4" />
             </div>
             <div>

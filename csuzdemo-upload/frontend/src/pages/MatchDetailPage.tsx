@@ -47,7 +47,7 @@ export const MatchDetailPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to="/matches" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38BDF8] hover:underline">
+        <Link to="/matches" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#93C5FD] hover:underline">
           <ArrowLeft className="w-4 h-4" /> Back to Matches
         </Link>
 
@@ -61,7 +61,7 @@ export const MatchDetailPage: React.FC = () => {
       </div>
 
       {/* Match Banner */}
-      <div className="fp-card p-6 bg-gradient-to-r from-[#00E5A0]/14 via-transparent to-[#0A84FF]/10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="fp-card p-6 bg-gradient-to-r from-[#60A5FA]/14 via-transparent to-[#0A84FF]/10 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10">
@@ -78,7 +78,7 @@ export const MatchDetailPage: React.FC = () => {
           </div>
           <h1 className="text-3xl md:text-4xl font-black">
             {match.map_name}{' '}
-            <span className="font-mono text-[#38BDF8]">
+            <span className="font-mono text-[#93C5FD]">
               {match.score_my} : {match.score_opp}
             </span>
           </h1>
@@ -121,10 +121,10 @@ export const MatchDetailPage: React.FC = () => {
                 r.winner === 'CT'
                   ? 'bg-[#0A84FF]/20 text-[#64D2FF] border border-[#0A84FF]/40'
                   : 'bg-[#D4A72C]/20 text-[#FFD60A] border border-[#D4A72C]/35'
-              } ${selectedRound === r.round ? 'ring-2 ring-[#00E5A0]' : ''}`}
+              } ${selectedRound === r.round ? 'ring-2 ring-[#60A5FA]' : ''}`}
             >
               <span>{r.round}</span>
-              {r.highlight_tag && <span className="text-[8px] uppercase text-[#38BDF8]">{r.highlight_tag}</span>}
+              {r.highlight_tag && <span className="text-[8px] uppercase text-[#93C5FD]">{r.highlight_tag}</span>}
             </button>
           ))}
         </div>
@@ -146,7 +146,7 @@ export const MatchDetailPage: React.FC = () => {
             type="button"
             onClick={() => setTab(tid)}
             className={`px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-              tab === tid ? 'bg-[#00E5A0] text-[#04130E]' : 'fp-pill opacity-75 hover:opacity-100'
+              tab === tid ? 'bg-white text-[#090B10]' : 'fp-pill opacity-75 hover:opacity-100'
             }`}
           >
             {label}
@@ -165,7 +165,7 @@ export const MatchDetailPage: React.FC = () => {
                 type="button"
                 onClick={() => setSortBy(col)}
                 className={`px-3 py-1 rounded-full font-semibold cursor-pointer ${
-                  sortBy === col ? 'bg-[#00E5A0]/20 text-[#38BDF8]' : 'opacity-60 hover:opacity-100'
+                  sortBy === col ? 'bg-[#60A5FA]/20 text-[#93C5FD]' : 'opacity-60 hover:opacity-100'
                 }`}
               >
                 {col.toUpperCase()}
@@ -197,7 +197,7 @@ export const MatchDetailPage: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-white/6">
                     {players.map((p) => (
-                      <tr key={p.id} className={p.is_me ? 'bg-[#00E5A0]/10' : ''}>
+                      <tr key={p.id} className={p.is_me ? 'bg-[#60A5FA]/10' : ''}>
                         <td className="px-4 py-3 font-semibold flex items-center gap-2.5">
                           <span
                             className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
@@ -205,7 +205,7 @@ export const MatchDetailPage: React.FC = () => {
                           >
                             {p.name.slice(0, 1).toUpperCase()}
                           </span>
-                          <span className={p.is_me ? 'text-[#38BDF8] font-bold' : ''}>{p.name}</span>
+                          <span className={p.is_me ? 'text-[#93C5FD] font-bold' : ''}>{p.name}</span>
                         </td>
                         <td className="px-3 py-3 text-right font-mono">{p.kills}/{p.deaths}/{p.assists}</td>
                         <td className="px-3 py-3 text-right font-mono">{p.adr}</td>
@@ -215,7 +215,7 @@ export const MatchDetailPage: React.FC = () => {
                         <td className="px-3 py-3 text-right font-mono">{p.utility_damage}</td>
                         <td
                           className={`px-4 py-3 text-right font-mono font-black ${
-                            p.rating >= 1.15 ? 'text-[#30D158]' : p.rating >= 1.0 ? '' : 'text-[#38BDF8]'
+                            p.rating >= 1.15 ? 'text-[#30D158]' : p.rating >= 1.0 ? '' : 'text-[#93C5FD]'
                           }`}
                         >
                           {p.rating.toFixed(2)}
@@ -251,7 +251,7 @@ export const MatchDetailPage: React.FC = () => {
                 type="button"
                 onClick={() => setMetricCategory(cat)}
                 className={`px-3 py-1.5 rounded-full text-xs font-bold capitalize cursor-pointer ${
-                  metricCategory === cat ? 'bg-[#00E5A0] text-[#04130E]' : 'fp-pill opacity-70 hover:opacity-100'
+                  metricCategory === cat ? 'bg-white text-[#090B10]' : 'fp-pill opacity-70 hover:opacity-100'
                 }`}
               >
                 {cat}
@@ -274,7 +274,7 @@ export const MatchDetailPage: React.FC = () => {
                 </div>
                 <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#00E5A0]"
+                    className="h-full rounded-full bg-[#60A5FA]"
                     style={{ width: `${m.percentile}%` }}
                   />
                 </div>
@@ -297,7 +297,7 @@ export const MatchDetailPage: React.FC = () => {
                 <span className="px-2 py-0.5 rounded bg-white/8 font-mono text-[11px]">{k.weapon}</span>
                 {k.headshot && <span className="px-1.5 py-0.5 rounded bg-[#FF453A]/20 text-[#FF453A] font-bold text-[10px]">HS</span>}
                 {k.through_smoke && <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px]">SMOKE</span>}
-                {k.wallbang && <span className="px-1.5 py-0.5 rounded bg-[#00E5A0]/20 text-[#38BDF8] text-[10px]">WB</span>}
+                {k.wallbang && <span className="px-1.5 py-0.5 rounded bg-[#60A5FA]/20 text-[#93C5FD] text-[10px]">WB</span>}
                 <span className={k.victim_team === 'CT' ? 'text-[#64D2FF]' : 'text-[#FFD60A]'}>{k.victim}</span>
               </div>
               <span className="font-mono opacity-50">{k.distance_m}m · {k.time_sec}s</span>
@@ -313,7 +313,7 @@ export const MatchDetailPage: React.FC = () => {
             <div key={h.id} className="fp-card p-5 flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-[#00E5A0]/18 text-[#38BDF8]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-[#60A5FA]/18 text-[#93C5FD]">
                     <Flame className="w-3 h-3" /> {h.type}
                   </span>
                   <span className="text-xs font-mono opacity-55">Round {h.round}</span>

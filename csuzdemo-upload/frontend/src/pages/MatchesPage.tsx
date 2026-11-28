@@ -72,7 +72,7 @@ export const MatchesPage: React.FC = () => {
             <Link
               key={m.id}
               to={`/matches/${m.id}`}
-              className="fp-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#00E5A0]/50 transition-colors"
+              className="fp-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#60A5FA]/50 transition-colors"
             >
               <div className="flex items-center gap-4">
                 <div
@@ -119,7 +119,7 @@ export const MatchesPage: React.FC = () => {
                     <div className="opacity-50 text-[10px]">2.1</div>
                     <div
                       className={`font-black ${
-                        m.my_rating >= 1.15 ? 'text-[#30D158]' : m.my_rating >= 1.0 ? '' : 'text-[#38BDF8]'
+                        m.my_rating >= 1.15 ? 'text-[#30D158]' : m.my_rating >= 1.0 ? '' : 'text-[#93C5FD]'
                       }`}
                     >
                       {m.my_rating.toFixed(2)}
@@ -128,7 +128,7 @@ export const MatchesPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#00E5A0]/15 text-[#38BDF8]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#60A5FA]/15 text-[#93C5FD]">
                     <Flame className="w-3 h-3" /> {m.highlights_count}
                   </span>
                   <ChevronRight className="w-4 h-4 opacity-45" />

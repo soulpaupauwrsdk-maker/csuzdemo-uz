@@ -36,7 +36,7 @@ export const ToolsPage: React.FC = () => {
         {/* Crosshair Generator */}
         <div className="fp-card p-6 space-y-5">
           <div className="flex items-center gap-2">
-            <Crosshair className="w-5 h-5 text-[#00E5A0]" />
+            <Crosshair className="w-5 h-5 text-[#60A5FA]" />
             <h2 className="font-bold text-lg">Crosshair Generator</h2>
           </div>
 
@@ -104,15 +104,15 @@ export const ToolsPage: React.FC = () => {
           <div className="space-y-3 text-xs">
             <label className="block">
               <div className="flex justify-between mb-1"><span>Size</span><span className="font-mono">{size}</span></div>
-              <input type="range" min={1} max={6} step={0.5} value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-full accent-[#00E5A0]" />
+              <input type="range" min={1} max={6} step={0.5} value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-full accent-[#60A5FA]" />
             </label>
             <label className="block">
               <div className="flex justify-between mb-1"><span>Gap</span><span className="font-mono">{gap}</span></div>
-              <input type="range" min={-4} max={4} step={1} value={gap} onChange={(e) => setGap(Number(e.target.value))} className="w-full accent-[#00E5A0]" />
+              <input type="range" min={-4} max={4} step={1} value={gap} onChange={(e) => setGap(Number(e.target.value))} className="w-full accent-[#60A5FA]" />
             </label>
             <label className="block">
               <div className="flex justify-between mb-1"><span>Thickness</span><span className="font-mono">{thickness}</span></div>
-              <input type="range" min={0.5} max={3} step={0.5} value={thickness} onChange={(e) => setThickness(Number(e.target.value))} className="w-full accent-[#00E5A0]" />
+              <input type="range" min={0.5} max={3} step={0.5} value={thickness} onChange={(e) => setThickness(Number(e.target.value))} className="w-full accent-[#60A5FA]" />
             </label>
             <div className="flex items-center justify-between pt-1">
               <div className="flex items-center gap-2">
@@ -127,7 +127,7 @@ export const ToolsPage: React.FC = () => {
                 ))}
               </div>
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" checked={dot} onChange={(e) => setDot(e.target.checked)} className="accent-[#00E5A0]" />
+                <input type="checkbox" checked={dot} onChange={(e) => setDot(e.target.checked)} className="accent-[#60A5FA]" />
                 <span>Center Dot</span>
               </label>
             </div>
@@ -145,7 +145,7 @@ export const ToolsPage: React.FC = () => {
         <div className="fp-card p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-[#00E5A0]" />
+              <MapPin className="w-5 h-5 text-[#60A5FA]" />
               <h2 className="font-bold text-lg">Map Callouts</h2>
             </div>
             <select
@@ -165,7 +165,7 @@ export const ToolsPage: React.FC = () => {
                 className="p-3 rounded-xl text-xs font-semibold flex items-center gap-2"
                 style={{ background: 'var(--c-surface-2)', border: '1px solid var(--c-border)' }}
               >
-                <span className="w-5 h-5 rounded-full bg-[#00E5A0]/18 text-[#38BDF8] font-mono text-[10px] flex items-center justify-center">
+                <span className="w-5 h-5 rounded-full bg-[#60A5FA]/18 text-[#93C5FD] font-mono text-[10px] flex items-center justify-center">
                   {idx + 1}
                 </span>
                 <span>{spot}</span>

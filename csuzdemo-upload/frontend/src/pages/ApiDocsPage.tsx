@@ -49,7 +49,7 @@ export const ApiDocsPage: React.FC = () => {
 
       <main className="max-w-5xl mx-auto px-4 md:px-8 py-10 space-y-6">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#38BDF8]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#93C5FD]">
             <Code2 className="w-4 h-4" /> Developer Portal · OpenAPI 3.1
           </div>
           <h1 className="text-3xl font-black">{spec?.info.title || 'CSUZDEMO REST API'}</h1>
@@ -75,7 +75,7 @@ export const ApiDocsPage: React.FC = () => {
                       ? 'bg-[#0A84FF]/20 text-[#64D2FF]'
                       : ep.method === 'POST'
                       ? 'bg-[#30D158]/20 text-[#30D158]'
-                      : 'bg-[#00E5A0]/20 text-[#38BDF8]'
+                      : 'bg-[#60A5FA]/20 text-[#93C5FD]'
                   }`}
                 >
                   {ep.method}

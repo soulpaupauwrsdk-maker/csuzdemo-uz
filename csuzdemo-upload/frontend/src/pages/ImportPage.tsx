@@ -102,7 +102,7 @@ export const ImportPage: React.FC = () => {
         {/* Manual .dem Upload */}
         <form onSubmit={handleUpload} className="fp-card p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <FileUp className="w-5 h-5 text-[#00E5A0]" />
+            <FileUp className="w-5 h-5 text-[#60A5FA]" />
             <h2 className="text-lg font-bold">Upload .dem File</h2>
           </div>
 
@@ -119,7 +119,7 @@ export const ImportPage: React.FC = () => {
           </div>
 
           <label
-            className="block border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer hover:border-[#00E5A0]/60 transition-colors"
+            className="block border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer hover:border-[#60A5FA]/60 transition-colors"
             style={{ borderColor: 'var(--c-border)' }}
           >
             <input
@@ -143,7 +143,7 @@ export const ImportPage: React.FC = () => {
         {/* Share Code / FACEIT ID */}
         <form onSubmit={handleCodeImport} className="fp-card p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <Link2 className="w-5 h-5 text-[#00E5A0]" />
+            <Link2 className="w-5 h-5 text-[#60A5FA]" />
             <h2 className="text-lg font-bold">FACEIT / Steam Share Code</h2>
           </div>
 
@@ -175,7 +175,7 @@ export const ImportPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold opacity-70 mb-1">
-              {source === 'FACEIT' ? 'FACEIT Match Room ID' : 'CSGO-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX'}
+              {source === 'FACEIT' ? 'FACEIT Match Room ID' : 'Steam Match Share Code (CSGO-XXXXX-...)'}
             </label>
             <input
               type="text"
@@ -186,6 +186,19 @@ export const ImportPage: React.FC = () => {
               className="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono outline-none"
               style={{ background: 'var(--c-surface-2)', border: '1px solid var(--c-border)' }}
             />
+            {source === 'Premier' && (
+              <p className="text-[11px] opacity-60 mt-1.5 leading-relaxed">
+                Steam Match Share Code olish:{' '}
+                <a
+                  href="https://help.steampowered.com/en/wizard/HelpWithGameIssue/?appid=730&issueid=128"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#60A5FA] underline"
+                >
+                  Steam Game Authentication Code sahifasi &rarr;
+                </a>
+              </p>
+            )}
           </div>
 
           <button type="submit" disabled={busy} className="w-full fp-btn-primary py-3 text-sm disabled:opacity-45">
@@ -197,7 +210,7 @@ export const ImportPage: React.FC = () => {
       {/* Live FACEIT Data API Sync */}
       <form onSubmit={handleFaceitSync} className="fp-card p-6 flex flex-col sm:flex-row items-end gap-3">
         <div className="flex-1 w-full">
-          <label className="block text-xs font-bold text-[#38BDF8] mb-1">
+          <label className="block text-xs font-bold text-[#93C5FD] mb-1">
             Live FACEIT API v4 Match History Sync
           </label>
           <input

@@ -147,10 +147,10 @@ export const LoginPage: React.FC = () => {
 
             {providers && !providers.faceit.oauth_configured && (
               <div className="p-3 rounded-xl text-[11px] leading-relaxed bg-white/5 border border-white/10 flex gap-2" style={{ color: 'var(--c-label-2)' }}>
-                <Info className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-[#93C5FD] shrink-0 mt-0.5" />
                 <div>
                   <strong>Steam</strong> works immediately (OpenID 2.0). To enable <strong>FACEIT OAuth</strong>, add your FACEIT Client ID &amp; Secret in{' '}
-                  <button type="button" onClick={handleQuickAdmin} className="text-[#38BDF8] underline cursor-pointer">
+                  <button type="button" onClick={handleQuickAdmin} className="text-[#93C5FD] underline cursor-pointer">
                     Admin Panel &rarr; Auth Keys
                   </button>
                   . Callback: <code className="text-white/80">{providers.faceit.callback_url}</code>
@@ -180,7 +180,7 @@ export const LoginPage: React.FC = () => {
                 onClick={handleQuickAdmin}
                 className="text-[11px] font-semibold opacity-60 hover:opacity-100 inline-flex items-center gap-1 cursor-pointer"
               >
-                <Shield className="w-3 h-3 text-[#00E5A0]" /> Admin Panel Login
+                <Shield className="w-3 h-3 text-[#60A5FA]" /> Admin Panel Login
               </button>
             </div>
           </div>
@@ -243,7 +243,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-                className="text-[#38BDF8] font-semibold hover:underline cursor-pointer"
+                className="text-[#93C5FD] font-semibold hover:underline cursor-pointer"
               >
                 {mode === 'login' ? 'Create new account' : 'Already have an account?'}
               </button>

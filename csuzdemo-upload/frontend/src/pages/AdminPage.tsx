@@ -214,7 +214,7 @@ export const AdminPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#00E5A0]/18 text-[#00E5A0] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-[#60A5FA]/18 text-[#60A5FA] flex items-center justify-center">
             <Shield className="w-5 h-5" />
           </div>
           <div>
@@ -239,7 +239,7 @@ export const AdminPage: React.FC = () => {
               type="button"
               onClick={() => setTab(item.id)}
               className={`px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                tab === item.id ? 'bg-[#00E5A0] text-[#04130E]' : 'fp-pill opacity-75 hover:opacity-100'
+                tab === item.id ? 'bg-white text-[#090B10]' : 'fp-pill opacity-75 hover:opacity-100'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -256,7 +256,7 @@ export const AdminPage: React.FC = () => {
             {[
               { label: 'Total Users', val: overview.kpi.total_users, color: '#0A84FF' },
               { label: 'Parsed Matches', val: overview.kpi.total_matches, color: '#30D158' },
-              { label: 'Render Jobs', val: `${overview.kpi.total_jobs} (${overview.kpi.active_jobs} active)`, color: '#00E5A0' },
+              { label: 'Render Jobs', val: `${overview.kpi.total_jobs} (${overview.kpi.active_jobs} active)`, color: '#60A5FA' },
               { label: 'Coins Balance / Spent', val: `${overview.kpi.total_coins_balance} / ${overview.kpi.total_coins_spent}`, color: '#FFD60A' },
             ].map((k) => (
               <div key={k.label} className="fp-card p-5 space-y-1">
@@ -274,7 +274,7 @@ export const AdminPage: React.FC = () => {
               {overview.map_breakdown.map((m) => (
                 <div key={m.map_name} className="flex items-center justify-between text-xs">
                   <span className="font-semibold">{m.map_name}</span>
-                  <span className="font-mono font-bold text-[#38BDF8]">{m.count}</span>
+                  <span className="font-mono font-bold text-[#93C5FD]">{m.count}</span>
                 </div>
               ))}
             </div>

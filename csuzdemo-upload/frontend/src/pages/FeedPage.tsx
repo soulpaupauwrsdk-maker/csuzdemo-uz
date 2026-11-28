@@ -44,17 +44,17 @@ export const FeedPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {items.map((item) => (
           <div key={item.id} className="fp-card overflow-hidden flex flex-col justify-between">
-            <div className="h-44 bg-gradient-to-br from-[#00E5A0]/25 via-[#1C1C1E] to-[#0A84FF]/15 p-4 flex flex-col justify-between">
+            <div className="h-44 bg-gradient-to-br from-[#60A5FA]/25 via-[#1C1C1E] to-[#0A84FF]/15 p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/55 text-white">
                   {item.map_name}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-[#00E5A0] text-[#04130E]">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-white text-[#090B10]">
                   {item.highlight_type}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-white/85 font-semibold">
-                <Flame className="w-4 h-4 text-[#00E5A0]" />
+                <Flame className="w-4 h-4 text-[#60A5FA]" />
                 <span>@{item.username}</span>
               </div>
             </div>

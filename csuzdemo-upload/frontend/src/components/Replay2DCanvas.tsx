@@ -197,7 +197,7 @@ export const Replay2DCanvas: React.FC<Replay2DCanvasProps> = ({
             type="button"
             onClick={() => setHeatmapMode((v) => !v)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-              heatmapMode ? 'bg-[#00E5A0] text-[#04130E]' : 'fp-btn-secondary'
+              heatmapMode ? 'bg-white text-[#090B10]' : 'fp-btn-secondary'
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
@@ -249,7 +249,7 @@ export const Replay2DCanvas: React.FC<Replay2DCanvasProps> = ({
             max={100}
             value={Math.round(timeSec)}
             onChange={(e) => setTimeSec(Number(e.target.value))}
-            className="flex-1 accent-[#00E5A0] cursor-pointer"
+            className="flex-1 accent-[#60A5FA] cursor-pointer"
           />
 
           <div className="flex items-center gap-1">
@@ -259,7 +259,7 @@ export const Replay2DCanvas: React.FC<Replay2DCanvasProps> = ({
                 type="button"
                 onClick={() => setSpeed(s)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
-                  speed === s ? 'bg-[#00E5A0] text-[#04130E]' : 'fp-pill opacity-70'
+                  speed === s ? 'bg-white text-[#090B10]' : 'fp-pill opacity-70'
                 }`}
               >
                 {s}x

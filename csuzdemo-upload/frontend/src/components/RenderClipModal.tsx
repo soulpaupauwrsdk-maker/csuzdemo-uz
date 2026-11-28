@@ -98,7 +98,7 @@ export const RenderClipModal: React.FC<RenderClipModalProps> = ({
       <div className="fp-card w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Clapperboard className="w-5 h-5 text-[#00E5A0]" />
+            <Clapperboard className="w-5 h-5 text-[#60A5FA]" />
             <h2 className="text-lg font-black">Render MP4 Highlight</h2>
           </div>
           <button type="button" onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 cursor-pointer">
@@ -204,7 +204,7 @@ export const RenderClipModal: React.FC<RenderClipModalProps> = ({
                   type="checkbox"
                   checked={options[key]}
                   onChange={(e) => setOptions({ ...options, [key]: e.target.checked })}
-                  className="accent-[#00E5A0]"
+                  className="accent-[#60A5FA]"
                 />
                 <span>{label}</span>
               </label>

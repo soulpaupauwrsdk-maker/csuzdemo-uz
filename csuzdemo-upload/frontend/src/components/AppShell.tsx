@@ -39,11 +39,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row" style={{ background: 'var(--c-bg)', color: 'var(--c-label)' }}>
-      {/* Desktop Sidebar */}
+    <div className="min-h-screen flex flex-col md:flex-row" style={{ color: 'var(--c-label)' }}>
+      {/* Desktop Liquid Glass Sidebar */}
       <aside
-        className="hidden md:flex md:flex-col w-[248px] shrink-0 border-r sticky top-0 h-screen p-4 justify-between"
-        style={{ background: 'var(--c-surface-1)', borderColor: 'var(--c-border)' }}
+        className="hidden md:flex md:flex-col w-[248px] shrink-0 border-r sticky top-0 h-screen p-4 justify-between fp-glass"
+        style={{ borderColor: 'var(--c-border)', borderRadius: 0 }}
       >
         <div>
           <Link to="/" className="block px-2 py-2 mb-5">
@@ -60,7 +60,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   className={({ isActive }) =>
                     `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-[#00E5A0]/16 text-[#38BDF8] font-semibold'
+                        ? 'bg-[#60A5FA]/16 text-[#93C5FD] font-semibold'
                         : 'hover:bg-white/5 opacity-75 hover:opacity-100'
                     }`
                   }
@@ -77,8 +77,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium mt-3 border transition-colors ${
                     isActive
-                      ? 'bg-[#00E5A0] text-[#04130E] border-[#00E5A0]'
-                      : 'border-[#00E5A0]/35 text-[#38BDF8] hover:bg-[#00E5A0]/10'
+                      ? 'bg-white text-[#090B10] border-[#60A5FA]'
+                      : 'border-[#60A5FA]/35 text-[#93C5FD] hover:bg-[#60A5FA]/10'
                   }`
                 }
               >
@@ -141,15 +141,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
 
           <div className="hidden md:flex items-center gap-2 text-xs opacity-65">
-            <span className="inline-block w-2 h-2 rounded-full bg-[#30D158]" />
-            <span>Local Engine Online · CS2 Parser Ready</span>
+            <span className="inline-block w-2 h-2 rounded-full bg-[#34D399]" />
+            <span>csuzdemo.uz · CS2 Engine</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <a
+              href="https://t.me/csuzdemo_bot"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium fp-pill hover:border-[#60A5FA]/50 transition-colors"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#60A5FA]" />
+              <span>Telegram Bot</span>
+            </a>
+
             {user && (
               <Link
                 to="/coins"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#FFD60A]/14 text-[#FFD60A] border border-[#FFD60A]/30"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#FACC15]/14 text-[#FACC15] border border-[#FACC15]/25"
               >
                 <Coins className="w-3.5 h-3.5" />
                 <span>{user.coins}</span>
@@ -169,7 +179,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   }).catch(() => undefined);
                 }
               }}
-              className="text-xs font-semibold rounded-full px-2.5 py-1.5 outline-none cursor-pointer"
+              className="text-xs font-medium rounded-full px-2.5 py-1.5 outline-none cursor-pointer"
               style={{ background: 'var(--c-surface-2)', color: 'var(--c-label)', border: '1px solid var(--c-border)' }}
             >
               <option value="uz">UZ</option>
@@ -186,6 +196,31 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             >
               {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
+
+            {user && (
+              <Link
+                to="/stats"
+                className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full fp-pill"
+              >
+                {user.avatar_url ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={user.username}
+                    className="w-6 h-6 rounded-full object-cover border border-white/20"
+                  />
+                ) : (
+                  <span
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+                    style={{ backgroundColor: user.avatar_color }}
+                  >
+                    {user.username.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <span className="hidden sm:inline text-xs font-semibold max-w-[110px] truncate">
+                  {user.username}
+                </span>
+              </Link>
+            )}
           </div>
         </header>
 
@@ -213,7 +248,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               to={item.to}
               className={({ isActive }) =>
                 `flex flex-col items-center gap-0.5 text-[10px] font-semibold px-2 py-1 rounded-xl ${
-                  isActive ? 'text-[#00E5A0]' : 'opacity-65'
+                  isActive ? 'text-[#60A5FA]' : 'opacity-65'
                 }`
               }
             >

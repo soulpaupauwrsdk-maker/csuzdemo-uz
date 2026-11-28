@@ -1,19 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   BarChart3,
-  Check,
   ChevronDown,
   Clapperboard,
   Coins,
-  Crosshair,
-  Flame,
   Menu,
   Moon,
   Send,
-  Shield,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -28,12 +22,6 @@ interface FaqItem {
   q: string;
   a: string;
 }
-
-const METRIC_GROUPS = [
-  { group: 'Aim & Mechanics', items: ['First Bullet Acc', 'Counter-Strafe %', 'Crosshair Placement', 'Spray Control', 'Time to Damage'] },
-  { group: 'Impact & Duels', items: ['HLTV 2.1 Rating', 'Opening Win %', 'Trade Kills %', 'KAST %', '1vX Clutches'] },
-  { group: 'Tactics & Utility', items: ['Utility Damage', 'Flash Assists', '2D Radar Replay', 'Kill/Death Heatmap', 'Auto Ace/4K'] },
-];
 
 export const LandingPage: React.FC = () => {
   const { user, remoteConfig, theme, toggleTheme } = useAuth();
@@ -52,228 +40,207 @@ export const LandingPage: React.FC = () => {
   const costs = remoteConfig?.costs;
 
   return (
-    <div className="min-h-screen hero-glow" style={{ background: 'var(--c-bg)', color: 'var(--c-label)' }}>
-      {/* Top Tactical Navigation */}
-      <header
-        className="sticky top-0 z-40 h-16 px-4 md:px-8 flex items-center justify-between fp-glass border-b"
-        style={{ borderColor: 'var(--c-border)' }}
-      >
-        <Link to="/" className="shrink-0">
-          <BrandLogo />
-        </Link>
-
-        <nav className="hidden md:flex items-center gap-7 text-xs font-semibold uppercase tracking-wider opacity-80">
-          <a href="#features" className="hover:text-[#00E5A0] transition-colors">{t('navFeatures')}</a>
-          <a href="#how-it-works" className="hover:text-[#00E5A0] transition-colors">{t('navHow')}</a>
-          <a href="#coins" className="hover:text-[#00E5A0] transition-colors">{t('navCoins')}</a>
-          <Link to="/developers/api" className="hover:text-[#00E5A0] transition-colors">{t('navApi')}</Link>
-        </nav>
-
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
-          <select
-            aria-label="Language"
-            value={lang}
-            onChange={(e) => setLang(e.target.value as Lang)}
-            className="text-xs font-mono font-bold rounded-lg px-2 py-1.5 outline-none cursor-pointer"
-            style={{ background: 'var(--c-surface-2)', color: 'var(--c-label)', border: '1px solid var(--c-border)' }}
-          >
-            <option value="uz">UZ</option>
-            <option value="ru">RU</option>
-            <option value="en">EN</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="hidden sm:inline-flex p-2 rounded-lg cursor-pointer"
-            style={{ background: 'var(--c-surface-2)', border: '1px solid var(--c-border)' }}
-          >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            aria-label="Menu"
-            className="md:hidden p-2 rounded-lg cursor-pointer"
-            style={{ background: 'var(--c-surface-2)', border: '1px solid var(--c-border)' }}
-          >
-            {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
-
-          <Link
-            to={user ? '/matches' : '/login'}
-            className="fp-btn-primary text-xs px-3.5 sm:px-4 py-2 whitespace-nowrap"
-          >
-            {user ? t('dashboard') : t('login')}
+    <div className="min-h-screen" style={{ color: 'var(--c-label)' }}>
+      {/* Floating Liquid Glass Capsule Navbar */}
+      <div className="sticky top-4 z-40 px-4">
+        <header className="max-w-5xl mx-auto h-14 px-4 sm:px-5 rounded-full fp-glass flex items-center justify-between">
+          <Link to="/" className="shrink-0">
+            <BrandLogo />
           </Link>
-        </div>
-      </header>
+
+          <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium opacity-75">
+            <a href="#features" className="hover:opacity-100 transition-opacity">{t('navFeatures')}</a>
+            <a href="#how-it-works" className="hover:opacity-100 transition-opacity">{t('navHow')}</a>
+            <a href="#coins" className="hover:opacity-100 transition-opacity">{t('navCoins')}</a>
+            <Link to="/developers/api" className="hover:opacity-100 transition-opacity">{t('navApi')}</Link>
+          </nav>
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Lang)}
+              className="text-xs font-medium rounded-full px-2.5 py-1.5 outline-none cursor-pointer"
+              style={{ background: 'var(--c-surface-2)', color: 'var(--c-label)', border: '1px solid var(--c-border)' }}
+            >
+              <option value="uz">UZ</option>
+              <option value="ru">RU</option>
+              <option value="en">EN</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="hidden sm:inline-flex p-2 rounded-full cursor-pointer"
+              style={{ background: 'var(--c-surface-2)', border: '1px solid var(--c-border)' }}
+            >
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Menu"
+              className="md:hidden p-2 rounded-full cursor-pointer"
+              style={{ background: 'var(--c-surface-2)', border: '1px solid var(--c-border)' }}
+            >
+              {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+
+            <Link
+              to={user ? '/matches' : '/login'}
+              className="fp-btn-primary text-xs px-4 py-1.5 whitespace-nowrap"
+            >
+              {user ? t('dashboard') : t('login')}
+            </Link>
+          </div>
+        </header>
+      </div>
 
       {menuOpen && (
-        <div className="md:hidden fixed top-16 left-4 right-4 z-50 fp-card p-4 space-y-2">
-          <a href="#features" onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-semibold">{t('navFeatures')}</a>
-          <a href="#how-it-works" onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-semibold">{t('navHow')}</a>
-          <a href="#coins" onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-semibold">{t('navCoins')}</a>
-          <Link to="/developers/api" onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-semibold">{t('navApi')}</Link>
+        <div className="md:hidden fixed top-20 left-4 right-4 z-50 fp-card p-4 space-y-2">
+          <a href="#features" onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-medium">{t('navFeatures')}</a>
+          <a href="#how-it-works" onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-medium">{t('navHow')}</a>
+          <a href="#coins" onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-medium">{t('navCoins')}</a>
+          <Link to="/developers/api" onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-medium">{t('navApi')}</Link>
         </div>
       )}
 
-      {/* 1. HERO — ESPORTS TELEMETRY LAYOUT */}
-      <section className="max-w-6xl mx-auto px-4 md:px-8 pt-12 md:pt-18 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div className="lg:col-span-6 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider bg-[#00E5A0]/12 text-[#00E5A0] border border-[#00E5A0]/30">
-            <Crosshair className="w-3.5 h-3.5" />
+      {/* 1. SERENE CENTERED HERO + FLOATING GLASS APP WINDOW */}
+      <section className="max-w-4xl mx-auto px-4 md:px-8 pt-16 md:pt-24 pb-16 text-center space-y-8">
+        <div className="space-y-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-medium fp-pill opacity-85">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#60A5FA]" />
             <span>{t('heroBadge')}</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-black leading-[1.08]">
-            {t('heroTitle1')}{' '}
-            <span className="bg-gradient-to-r from-[#00E5A0] to-[#38BDF8] bg-clip-text text-transparent">
-              {t('heroTitle2')}
-            </span>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-[1.06]">
+            {t('heroTitle1')}
+            <br />
+            <span style={{ color: 'var(--c-label-2)' }}>{t('heroTitle2')}</span>
           </h1>
 
-          <p className="text-sm md:text-base leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
+          <p className="text-sm sm:text-base md:text-lg max-w-2xl mx-auto leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
             {t('heroDesc')}
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={() => navigate(user ? '/matches' : '/login')}
-              className="fp-btn-primary px-6 py-3.5 text-sm inline-flex items-center justify-center gap-2"
+              className="w-full sm:w-auto fp-btn-primary px-7 py-3 text-sm"
             >
-              <Sparkles className="w-4 h-4" />
               {t('loginSteam')}
             </button>
             <button
               type="button"
               onClick={() => navigate(user ? '/matches' : '/login')}
-              className="fp-btn-secondary px-6 py-3.5 text-sm inline-flex items-center justify-center gap-2"
+              className="w-full sm:w-auto fp-btn-secondary px-7 py-3 text-sm"
             >
-              <Flame className="w-4 h-4 text-[#38BDF8]" />
               {t('loginFaceit')}
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs font-mono" style={{ color: 'var(--c-label-2)' }}>
-            <span className="inline-flex items-center gap-1.5">
-              <Coins className="w-4 h-4 text-[#FACC15]" /> {t('freeStart')}
-            </span>
-          </div>
+          <div className="text-xs opacity-60">{t('freeStart')}</div>
         </div>
 
-        <div className="lg:col-span-6">
+        {/* Floating Liquid Glass Match Preview */}
+        <div className="pt-4 text-left">
           <HeroTacticalBoard />
         </div>
       </section>
 
-      {/* 2. ASYMMETRIC BENTO GRID FEATURES */}
-      <section id="features" className="max-w-6xl mx-auto px-4 md:px-8 py-14 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div className="text-xs font-mono font-bold uppercase text-[#00E5A0] mb-1">Core Architecture</div>
-            <h2 className="text-2xl md:text-3xl font-black">Built for competitive CS2 players</h2>
-          </div>
-          <span className="text-xs font-mono opacity-60">Native Rust .dem parser · Supabase Cloud · Telegram Bot</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-          <div className="md:col-span-7 fp-card p-6 space-y-4 bg-gradient-to-br from-[#00E5A0]/10 via-transparent to-transparent">
-            <div className="w-10 h-10 rounded-xl bg-[#00E5A0]/15 text-[#00E5A0] flex items-center justify-center">
-              <BarChart3 className="w-5 h-5" />
-            </div>
-            <h3 className="text-xl font-black">37 Pro Telemetry Metrics &amp; Rank Benchmarks</h3>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
-              Upload any genuine CS2 .dem file or sync FACEIT matches. Instantly measure Counter-Strafing, Time-to-Damage, Opening Duels, Utility Impact, and KAST% across all 10 players.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              {METRIC_GROUPS.map((g) => (
-                <div key={g.group} className="p-3 rounded-xl bg-black/25 border border-white/8 space-y-1.5">
-                  <div className="text-[11px] font-mono font-bold text-[#38BDF8]">{g.group}</div>
-                  {g.items.map((it) => (
-                    <div key={it} className="text-[11px] opacity-80 flex items-center gap-1.5">
-                      <Check className="w-3 h-3 text-[#00E5A0]" /> {it}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="md:col-span-5 grid grid-rows-2 gap-5">
-            <div className="fp-card p-6 space-y-2.5">
-              <div className="w-10 h-10 rounded-xl bg-[#38BDF8]/15 text-[#38BDF8] flex items-center justify-center">
-                <Clapperboard className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-black">5-Mode MP4 Highlight Engine</h3>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
-                Auto-detects Aces, 4Ks, 3Ks, and Clutches. Export 720p/1080p/2K up to 240 FPS in horizontal 16:9 or vertical 9:16 Reels.
-              </p>
-            </div>
-
-            <div className="fp-card p-6 space-y-2.5 border-[#38BDF8]/25">
-              <div className="w-10 h-10 rounded-xl bg-[#00E5A0]/15 text-[#00E5A0] flex items-center justify-center">
-                <Send className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-black">Direct @csuzdemo_bot Delivery</h3>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
-                Link your Telegram in 1 tap. The moment a clip finishes rendering, @csuzdemo_bot delivers it straight to your chat in your chosen language.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. WORKFLOW TIMELINE */}
-      <section id="how-it-works" className="max-w-6xl mx-auto px-4 md:px-8 py-14">
-        <div className="text-center mb-10">
-          <div className="text-xs font-mono font-bold uppercase text-[#38BDF8] mb-1">3-Step Pipeline</div>
-          <h2 className="text-2xl md:text-3xl font-black">From Demo File to Pro Clip in Minutes</h2>
-        </div>
+      {/* 2. CLEAN 3-CARD GLASS FEATURES */}
+      <section id="features" className="max-w-5xl mx-auto px-4 md:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {[
-            { n: 'STEP 01', icon: Shield, title: 'Connect Steam or FACEIT', desc: 'Instant OpenID 2.0 Steam login or FACEIT OAuth2 — no passwords shared.' },
-            { n: 'STEP 02', icon: Activity, title: 'Inspect 2D Radar & Stats', desc: 'Analyze every round, killfeed event, heatmap, and auto-tagged highlight.' },
-            { n: 'STEP 03', icon: Send, title: 'Render & Receive in Telegram', desc: 'Pick resolution/FPS and receive your finished MP4 right in @csuzdemo_bot.' },
-          ].map((s) => {
-            const Icon = s.icon;
+            {
+              icon: BarChart3,
+              title: '37 ta o‘yin ko‘rsatkichi',
+              desc: 'HLTV 2.1 Rating, ADR, KAST%, Counter-Strafing va utiliti samaradorligi har bir .dem fayldan aniq hisoblanadi.',
+            },
+            {
+              icon: Clapperboard,
+              title: 'Avtomatik MP4 kliplar',
+              desc: 'Ace, 4K, 3K va Clutch momentlar avtomatik topiladi. 1080p/2K, 120/240 FPS hamda Reels formatida yuklab oling.',
+            },
+            {
+              icon: Send,
+              title: '@csuzdemo_bot ga yuborish',
+              desc: 'Telegram botni bir marta ulang — klipingiz tayyor bo‘lishi bilan chatga o‘zi yetkazib beradi.',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
             return (
-              <div key={s.n} className="fp-card p-6 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono font-bold text-[#00E5A0]">{s.n}</span>
-                  <Icon className="w-5 h-5 text-[#38BDF8]" />
+              <div key={item.title} className="fp-card p-6 space-y-3">
+                <div
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center"
+                  style={{
+                    background: 'rgba(255,255,255,0.08)',
+                    border: '1px solid rgba(255,255,255,0.16)',
+                  }}
+                >
+                  <Icon className="w-4 h-4 text-[#60A5FA]" />
                 </div>
-                <h3 className="font-bold text-base">{s.title}</h3>
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--c-label-2)' }}>{s.desc}</p>
+                <h3 className="text-base font-semibold">{item.title}</h3>
+                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
+                  {item.desc}
+                </p>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* 4. COINS & TRANSPARENT RATES */}
-      <section id="coins" className="max-w-6xl mx-auto px-4 md:px-8 py-14">
-        <div className="fp-card p-7 md:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-gradient-to-r from-[#00E5A0]/8 via-transparent to-[#38BDF8]/8">
-          <div className="lg:col-span-6 space-y-3">
-            <div className="text-xs font-mono font-bold uppercase text-[#00E5A0]">Fair Coin System</div>
-            <h2 className="text-2xl md:text-3xl font-black">Analytics are free. Coins only power MP4 renders.</h2>
+      {/* 3. HOW IT WORKS */}
+      <section id="how-it-works" className="max-w-5xl mx-auto px-4 md:px-8 py-14">
+        <div className="fp-card p-7 md:p-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+          {[
+            { n: '1', title: 'Steam orqali kiring', desc: 'Parolsiz rasmiy Steam OpenID orqali 5 soniyada akkaunt ochiladi.' },
+            { n: '2', title: '.dem faylni yuklang', desc: 'Tizim o‘yinni tahlil qilib, 2D xarita va eng yaxshi raundlarni ajratadi.' },
+            { n: '3', title: 'Telegramdan oling', desc: 'Klip sifatini tanlang — tayyor MP4 @csuzdemo_bot ga keladi.' },
+          ].map((s) => (
+            <div key={s.n} className="space-y-2.5">
+              <div className="w-8 h-8 rounded-full fp-pill flex items-center justify-center text-xs font-semibold">
+                {s.n}
+              </div>
+              <h3 className="font-semibold text-base">{s.title}</h3>
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
+                {s.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. COINS */}
+      <section id="coins" className="max-w-5xl mx-auto px-4 md:px-8 py-14">
+        <div className="fp-card p-7 md:p-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div className="space-y-2 max-w-md">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FACC15]">
+              <Coins className="w-3.5 h-3.5" /> Tangalar tizimi
+            </div>
+            <h2 className="text-2xl md:text-3xl font-semibold">Tahlil bepul. Tangalar faqat klip uchun.</h2>
             <p className="text-sm" style={{ color: 'var(--c-label-2)' }}>
-              Every account starts with <strong className="text-[#FACC15]">{remoteConfig?.starter_coins ?? 20} free coins</strong> plus daily free claims.
+              Boshlanishida {remoteConfig?.starter_coins ?? 20} ta tanga va har kuni bepul kunlik bonus beriladi.
             </p>
           </div>
-          <div className="lg:col-span-6 grid grid-cols-2 gap-3 text-xs">
+
+          <div className="grid grid-cols-2 gap-3 w-full md:w-auto md:min-w-[320px]">
             {[
-              { label: 'Single Highlight', val: `${costs?.single_highlight ?? 2} coins` },
-              { label: 'Match Compilation', val: `${costs?.compilation ?? 3} coins` },
-              { label: 'Montage + Music', val: `${costs?.montage ?? 2} coins` },
-              { label: 'Daily Free Bonus', val: `+${remoteConfig?.daily_free_coins ?? 3} / day` },
-            ].map((item) => (
-              <div key={item.label} className="p-4 rounded-xl bg-black/25 border border-white/10">
-                <div className="opacity-65 mb-1">{item.label}</div>
-                <div className="text-base font-mono font-black text-[#FACC15]">{item.val}</div>
+              { label: 'Bitta highlight', val: `${costs?.single_highlight ?? 2} tanga` },
+              { label: 'To‘liq narezka', val: `${costs?.compilation ?? 3} tanga` },
+              { label: 'Montaj', val: `${costs?.montage ?? 2} tanga` },
+              { label: 'Kunlik bonus', val: `+${remoteConfig?.daily_free_coins ?? 3} tanga` },
+            ].map((row) => (
+              <div
+                key={row.label}
+                className="rounded-2xl p-4"
+                style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}
+              >
+                <div className="text-[11px] opacity-60">{row.label}</div>
+                <div className="text-sm font-semibold mt-1">{row.val}</div>
               </div>
             ))}
           </div>
@@ -281,8 +248,8 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* 5. FAQ */}
-      <section className="max-w-3xl mx-auto px-4 md:px-8 py-12">
-        <h2 className="text-2xl font-black text-center mb-6">Frequently Asked Questions</h2>
+      <section className="max-w-3xl mx-auto px-4 md:px-8 py-14">
+        <h2 className="text-2xl font-semibold text-center mb-6">Ko‘p so‘raladigan savollar</h2>
         <div className="space-y-2.5">
           {faqItems.map((item) => {
             const isOpen = openFaq === item.id;
@@ -291,13 +258,13 @@ export const LandingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? null : item.id)}
-                  className="w-full px-5 py-4 flex items-center justify-between text-left font-semibold text-sm cursor-pointer"
+                  className="w-full px-5 py-4 flex items-center justify-between text-left font-medium text-sm cursor-pointer"
                 >
                   <span>{item.q}</span>
-                  <ChevronDown className={`w-4 h-4 text-[#00E5A0] transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`w-4 h-4 opacity-60 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-4 text-xs md:text-sm leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
+                  <div className="px-5 pb-4 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--c-label-2)' }}>
                     {item.a}
                   </div>
                 )}
@@ -308,17 +275,16 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t py-8 px-4 md:px-8 mt-8" style={{ borderColor: 'var(--c-border)' }}>
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs" style={{ color: 'var(--c-label-2)' }}>
+      <footer className="border-t py-8 px-4 md:px-8 mt-8" style={{ borderColor: 'var(--c-separator)' }}>
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs opacity-65">
           <div className="flex items-center gap-3">
             <BrandLogo />
-            <span>· {t('brandSub')}</span>
           </div>
           <div className="flex items-center gap-5">
-            <Link to="/developers/api" className="hover:text-[#00E5A0]">API Docs</Link>
-            <Link to="/terms" className="hover:text-[#00E5A0]">Terms</Link>
-            <Link to="/privacy" className="hover:text-[#00E5A0]">Privacy</Link>
-            <span>&copy; 2026 CSUZDEMO (csuzdemo.uz)</span>
+            <Link to="/developers/api" className="hover:opacity-100">API</Link>
+            <Link to="/terms" className="hover:opacity-100">Shartlar</Link>
+            <Link to="/privacy" className="hover:opacity-100">Maxfiylik</Link>
+            <span>&copy; 2026 csuzdemo.uz</span>
           </div>
         </div>
       </footer>

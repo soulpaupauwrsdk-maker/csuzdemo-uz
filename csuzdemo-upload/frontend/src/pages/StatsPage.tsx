@@ -37,7 +37,7 @@ export const StatsPage: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Win Rate', val: `${winrate}%`, sub: `${wins}W / ${total - wins}L`, icon: Trophy, color: '#30D158' },
-          { label: 'Avg Rating 2.1', val: avgRating, sub: 'HLTV 2.1 scale', icon: BarChart3, color: '#00E5A0' },
+          { label: 'Avg Rating 2.1', val: avgRating, sub: 'HLTV 2.1 scale', icon: BarChart3, color: '#60A5FA' },
           { label: 'Average ADR', val: `${avgAdr}`, sub: 'Damage per round', icon: Flame, color: '#FFD60A' },
           { label: 'Headshot %', val: `${avgHs}%`, sub: 'Precision index', icon: Award, color: '#0A84FF' },
         ].map((kpi) => {
@@ -72,7 +72,7 @@ export const StatsPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div className="h-full rounded-full bg-[#00E5A0]" style={{ width: `${wr}%` }} />
+                  <div className="h-full rounded-full bg-[#60A5FA]" style={{ width: `${wr}%` }} />
                 </div>
               </div>
             );

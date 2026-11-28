@@ -131,7 +131,7 @@ export const CoinsPage: React.FC = () => {
         {/* Promo Code */}
         <form onSubmit={handlePromo} className="fp-card p-6 flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#38BDF8]">
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#93C5FD]">
               <Tag className="w-4 h-4" /> Partner &amp; Creator Codes
             </div>
             <h2 className="text-lg font-bold">Redeem Promo Code</h2>
@@ -163,7 +163,7 @@ export const CoinsPage: React.FC = () => {
             return (
               <div key={pkg.coins} className="fp-card p-5 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#00E5A0]/18 text-[#38BDF8]">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#60A5FA]/18 text-[#93C5FD]">
                     {pkg.badge}
                   </span>
                   <div className="text-2xl font-black text-[#FFD60A] flex items-center gap-1.5">
@@ -194,7 +194,7 @@ export const CoinsPage: React.FC = () => {
                 <div className="font-semibold">{tx.description}</div>
                 <div className="opacity-50 text-[11px]">{new Date(tx.created_at).toLocaleString()}</div>
               </div>
-              <span className={`font-mono font-black ${tx.amount >= 0 ? 'text-[#30D158]' : 'text-[#38BDF8]'}`}>
+              <span className={`font-mono font-black ${tx.amount >= 0 ? 'text-[#30D158]' : 'text-[#93C5FD]'}`}>
                 {tx.amount >= 0 ? `+${tx.amount}` : tx.amount}
               </span>
             </div>

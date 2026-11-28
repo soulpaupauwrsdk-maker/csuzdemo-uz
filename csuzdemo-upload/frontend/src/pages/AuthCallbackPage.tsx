@@ -24,7 +24,7 @@ export const AuthCallbackPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-black text-white gap-3">
-      <div className="w-8 h-8 rounded-full border-2 border-[#00E5A0] border-t-transparent animate-spin" />
+      <div className="w-8 h-8 rounded-full border-2 border-[#60A5FA] border-t-transparent animate-spin" />
       <p className="text-sm opacity-75">Authenticating with Steam / FACEIT...</p>
     </div>
   );

@@ -37,7 +37,7 @@ async function fetchSteamProfile(steamId64: string): Promise<{ username: string;
   if (apiKey) {
     try {
       const url = `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${encodeURIComponent(apiKey)}&steamids=${steamId64}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
       if (res.ok) {
         const json = (await res.json()) as {
           response?: { players?: Array<{ personaname?: string; avatarfull?: string }> };
@@ -48,25 +48,58 @@ async function fetchSteamProfile(steamId64: string): Promise<{ username: string;
         }
       }
     } catch {
-      // Fallback to public XML
+      // Fallback to XML / HTML
     }
   }
 
-  // Public Steam Community XML works with ZERO API key
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+    Accept: 'application/xml,text/html,*/*',
+  };
+
+  // 1. Try Steam Community XML
   try {
     const xmlRes = await fetch(`https://steamcommunity.com/profiles/${steamId64}/?xml=1`, {
-      signal: AbortSignal.timeout(6000),
+      headers,
+      signal: AbortSignal.timeout(7000),
     });
     if (xmlRes.ok) {
       const xml = await xmlRes.text();
-      const nameMatch = xml.match(/<steamID><!\[CDATA\[(.*?)\]\]><\/steamID>/i);
-      const avatarMatch = xml.match(/<avatarFull><!\[CDATA\[(.*?)\]\]><\/avatarFull>/i);
+      const nameMatch =
+        xml.match(/<steamID><!\[CDATA\[(.*?)\]\]><\/steamID>/i) ||
+        xml.match(/<steamID>([^<]+)<\/steamID>/i);
+      const avatarMatch =
+        xml.match(/<avatarFull><!\[CDATA\[(.*?)\]\]><\/avatarFull>/i) ||
+        xml.match(/<avatarFull>([^<]+)<\/avatarFull>/i);
       if (nameMatch?.[1]) {
         return { username: nameMatch[1].trim(), avatarUrl: avatarMatch?.[1]?.trim() || null };
       }
     }
   } catch {
-    // Fallback to steamId64 label
+    // Fallback to public HTML OG tags
+  }
+
+  // 2. Fallback: parse public Steam profile HTML OpenGraph tags (works reliably from cloud IPs)
+  try {
+    const htmlRes = await fetch(`https://steamcommunity.com/profiles/${steamId64}`, {
+      headers,
+      signal: AbortSignal.timeout(7000),
+    });
+    if (htmlRes.ok) {
+      const html = await htmlRes.text();
+      const titleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i);
+      const imgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i);
+      const personaMatch = html.match(/class="actual_persona_name">([^<]+)</i);
+      const rawName = (personaMatch?.[1] || titleMatch?.[1] || '')
+        .replace(/^Steam Community\s*::\s*/i, '')
+        .trim();
+      const avatarUrl = imgMatch?.[1]?.trim() || null;
+      if (rawName && rawName.toLowerCase() !== 'error') {
+        return { username: rawName, avatarUrl };
+      }
+    }
+  } catch {
+    // Fallback
   }
 
   return { username: `Steam_${steamId64.slice(-6)}`, avatarUrl: null };
@@ -445,10 +478,24 @@ authRouter.post('/login', (req, res) => {
   res.json({ token, user: toPublicUser(user) });
 });
 
-authRouter.get('/me', requireAuth, (req: AuthedRequest, res) => {
+authRouter.get('/me', requireAuth, async (req: AuthedRequest, res) => {
   if (!req.user) {
     res.status(401).json({ detail: 'Unauthorized' });
     return;
   }
-  res.json({ user: toPublicUser(req.user) });
+  let user = req.user;
+  // Auto-refresh Steam real nickname & avatar if still using fallback name or missing avatar
+  if (user.steam_id && (user.username.startsWith('Steam_') || !user.avatar_url)) {
+    const fresh = await fetchSteamProfile(user.steam_id);
+    if (!fresh.username.startsWith('Steam_') || fresh.avatarUrl) {
+      const db = getDb();
+      db.prepare('UPDATE users SET username = ?, avatar_url = COALESCE(?, avatar_url) WHERE id = ?').run(
+        fresh.username,
+        fresh.avatarUrl,
+        user.id
+      );
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as unknown as UserRecord;
+    }
+  }
+  res.json({ user: toPublicUser(user) });
 });
