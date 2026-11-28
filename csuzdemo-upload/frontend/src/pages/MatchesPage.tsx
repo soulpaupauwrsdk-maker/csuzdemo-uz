@@ -76,18 +76,38 @@ export const MatchesPage: React.FC = () => {
   const [demoUrl, setDemoUrl] = useState('');
   const [uploading, setUploading] = useState(false);
 
-  const loadMatches = () => {
+  const [autoSynced, setAutoSynced] = useState(false);
+
+  const loadMatches = async (allowAutoSync = false) => {
     setLoading(true);
-    apiFetch<{ items: MatchListItem[]; unparsed?: DiscoveredMatch[] }>('/matches')
-      .then((res) => {
-        setMatches(res.items || []);
-        setUnparsed(res.unparsed || []);
-      })
-      .finally(() => setLoading(false));
+    try {
+      const res = await apiFetch<{ items: MatchListItem[]; unparsed?: DiscoveredMatch[] }>('/matches');
+      const items = res.items || [];
+      const disc = res.unparsed || [];
+      setMatches(items);
+      setUnparsed(disc);
+
+      if (allowAutoSync && !autoSynced && items.length === 0 && disc.length === 0) {
+        setAutoSynced(true);
+        setSyncing(true);
+        try {
+          await apiFetch<{ message: string }>('/matches/sync', { method: 'POST' });
+          const refreshed = await apiFetch<{ items: MatchListItem[]; unparsed?: DiscoveredMatch[] }>('/matches');
+          setMatches(refreshed.items || []);
+          setUnparsed(refreshed.unparsed || []);
+        } catch {
+          // Silent on background auto-sync; user can still click Sinxronlash manually
+        } finally {
+          setSyncing(false);
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    loadMatches();
+    void loadMatches(true);
   }, []);
 
   const handleSync = async () => {
@@ -96,7 +116,7 @@ export const MatchesPage: React.FC = () => {
     try {
       const res = await apiFetch<{ message: string }>('/matches/sync', { method: 'POST' });
       setNotice({ type: 'ok', text: res.message });
-      loadMatches();
+      await loadMatches(false);
     } catch (err) {
       setNotice({ type: 'err', text: (err as Error).message });
     } finally {
@@ -107,16 +127,11 @@ export const MatchesPage: React.FC = () => {
   const [importingId, setImportingId] = useState<string | null>(null);
 
   const handleDirectImport = async (row: DiscoveredMatch) => {
-    if (!row.demo_url) {
-      setUploadOpen(true);
-      return;
-    }
     setImportingId(row.id);
     setNotice(null);
     try {
-      const res = await apiFetch<{ id: string }>('/matches/import/url', {
+      const res = await apiFetch<{ id: string }>(`/matches/import/discovered/${encodeURIComponent(row.id)}`, {
         method: 'POST',
-        body: JSON.stringify({ url: row.demo_url, discovered_id: row.id }),
       });
       navigate(`/matches/${res.id}`);
     } catch (err) {

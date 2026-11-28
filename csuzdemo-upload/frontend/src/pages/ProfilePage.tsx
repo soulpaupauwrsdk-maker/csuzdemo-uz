@@ -147,8 +147,28 @@ export const ProfilePage: React.FC = () => {
             </button>
 
             {steamHelpOpen && (
-              <div className="p-3.5 rounded-xl bg-white/5 text-xs opacity-75 leading-relaxed">
-                Steam OpenID orqali kirganingizda faqat ochiq profilingiz va SteamID64 olinadi — parol hech qachon so&apos;ralmaydi. Premier matchlar uchun <strong>Demo yuklash</strong> bo&apos;limida Share Code kiritishingiz mumkin.
+              <div className="p-4 rounded-xl bg-white/5 text-xs opacity-80 leading-relaxed space-y-2.5">
+                <p>
+                  Steam OpenID orqali kirganingizda faqat ochiq profilingiz va SteamID64 olinadi — parol hech qachon so&apos;ralmaydi. FACEIT o&apos;yinlaringiz SteamID64 orqali <strong>avtomatik</strong> sinxronlanadi.
+                </p>
+                <p>
+                  <strong>Premier va Competitive</strong> o&apos;yinlaringizni yuklash uchun:
+                </p>
+                <ol className="list-decimal list-inside space-y-1 opacity-85">
+                  <li>
+                    <a
+                      href="https://help.steampowered.com/en/wizard/HelpWithGameIssue/?appid=730&issueid=128"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[#93C5FD] underline"
+                    >
+                      Steam Match History Authentication Code
+                    </a>{' '}
+                    sahifasidan kod oling.
+                  </li>
+                  <li>CS2 ichida Watch → Your Matches → Copy Share Code (`CSGO-xxxxx-...`) nusxalang.</li>
+                  <li><strong>O&apos;yinlar → Demo yuklash</strong> bo&apos;limida `.dem` yoki Share Code orqali tahlil qiling.</li>
+                </ol>
               </div>
             )}
           </div>

@@ -9,7 +9,7 @@ import { requireAuth, type AuthedRequest } from '../auth.js';
 import { buildRealisticMatchPayload } from '../seed.js';
 import { parseRealCs2Demo } from '../demoParser.js';
 import { getIntegrationValue } from '../integrations.js';
-import { uploadDemoToSupabase } from '../supabase.js';
+import { restoreSecretsFromSupabase, uploadDemoToSupabase } from '../supabase.js';
 import type { MatchRecord } from '../types.js';
 
 export const matchesRouter = Router();
@@ -390,16 +390,121 @@ matchesRouter.post('/import/url', requireAuth, async (req: AuthedRequest, res) =
   }
 });
 
+// 1-click import for any discovered FACEIT match (fetches demo_url on demand if not cached yet)
+matchesRouter.post('/import/discovered/:id', requireAuth, async (req: AuthedRequest, res) => {
+  const db = getDb();
+  const discoveredId = String(req.params.id);
+  const disc = db
+    .prepare('SELECT * FROM discovered_matches WHERE id = ? AND user_id = ?')
+    .get(discoveredId, req.user!.id) as
+    | {
+        id: string;
+        external_id: string;
+        map_name: string;
+        demo_url: string | null;
+        played_at: string;
+      }
+    | undefined;
+
+  if (!disc) {
+    res.status(404).json({ detail: 'O‘yin topilmadi.' });
+    return;
+  }
+
+  let demoUrl = disc.demo_url;
+  if (!demoUrl) {
+    let apiKey = getIntegrationValue('FACEIT_API_KEY');
+    if (!apiKey) {
+      await restoreSecretsFromSupabase();
+      apiKey = getIntegrationValue('FACEIT_API_KEY');
+    }
+    if (apiKey) {
+      try {
+        const mRes = await fetch(
+          `https://open.faceit.com/data/v4/matches/${encodeURIComponent(disc.external_id)}`,
+          { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(8000) }
+        );
+        if (mRes.ok) {
+          const mData = (await mRes.json()) as { demo_url?: string[] };
+          demoUrl = mData.demo_url?.[0] || null;
+          if (demoUrl) {
+            db.prepare('UPDATE discovered_matches SET demo_url = ? WHERE id = ?').run(demoUrl, disc.id);
+          }
+        }
+      } catch {
+        // Handled below
+      }
+    }
+  }
+
+  if (!demoUrl) {
+    res.status(404).json({
+      detail: 'Ushbu o‘yinning demo fayli FACEIT serverida muddati tugagan. Agar kompyuteringizda bo‘lsa, qo‘lda yuklang.',
+    });
+    return;
+  }
+
+  const tmpRaw = path.join(
+    uploadsDir,
+    `disc_${Date.now()}_${crypto.randomBytes(4).toString('hex')}${demoUrl.endsWith('.gz') ? '.dem.gz' : '.dem'}`
+  );
+  let tmpDem: string | null = null;
+  try {
+    const dl = await fetch(demoUrl, { signal: AbortSignal.timeout(60000) });
+    if (!dl.ok) {
+      res.status(400).json({ detail: `Demo faylni yuklab bo‘lmadi (HTTP ${dl.status}). Muddati tugagan bo‘lishi mumkin.` });
+      return;
+    }
+    const buf = Buffer.from(await dl.arrayBuffer());
+    fs.writeFileSync(tmpRaw, buf);
+    const prep = prepareDemoFile(tmpRaw, tmpRaw);
+    if (prep.cleanupTemp) tmpDem = prep.demoPath;
+    const parsed = parseRealCs2Demo(prep.demoPath, req.user!.steam_id, req.user!.username);
+
+    const id = `m_${crypto.randomUUID().slice(0, 10)}`;
+    const filename = path.basename(new URL(demoUrl).pathname) || `${parsed.map_name}.dem`;
+    db.prepare(`
+      INSERT INTO matches (
+        id, user_id, map_name, source, score_my, score_opp, result, duration_min, played_at,
+        my_kills, my_deaths, my_assists, my_adr, my_hs_pct, my_kast_pct, my_rating,
+        demo_filename, demo_size_mb, scoreboard_json, rounds_json, kills_json, metrics_json, highlights_json
+      ) VALUES (?, ?, ?, 'FACEIT', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id, req.user!.id, parsed.map_name, parsed.score_my, parsed.score_opp, parsed.result,
+      parsed.duration_min, disc.played_at || new Date().toISOString(),
+      parsed.my_kills, parsed.my_deaths, parsed.my_assists,
+      parsed.my_adr, parsed.my_hs_pct, parsed.my_kast_pct, parsed.my_rating,
+      filename, parsed.demo_size_mb, JSON.stringify(parsed.scoreboard), JSON.stringify(parsed.rounds),
+      JSON.stringify(parsed.kills), JSON.stringify(parsed.metrics), JSON.stringify(parsed.highlights)
+    );
+    db.prepare('UPDATE discovered_matches SET is_imported = 1 WHERE id = ? AND user_id = ?').run(disc.id, req.user!.id);
+    res.status(201).json({ id, map_name: parsed.map_name, message: `${parsed.map_name} demosi muvaffaqiyatli tahlil qilindi!` });
+  } catch (err) {
+    res.status(400).json({ detail: (err as Error).message || 'Demo faylni tahlil qilib bo‘lmadi.' });
+  } finally {
+    fs.unlink(tmpRaw, () => undefined);
+    if (tmpDem) fs.unlink(tmpDem, () => undefined);
+  }
+});
+
 // Shared helper so both POST /matches/sync AND automatic Steam login can sync any user's FACEIT matches
 export async function syncUserFaceitMatches(user: {
   id: string;
   steam_id: string | null;
   faceit_nickname: string | null;
   faceit_elo: number;
+  role?: string;
 }): Promise<{ nickname: string; faceit_elo: number; faceit_stats: Record<string, unknown> | null; discovered: number }> {
-  const apiKey = getIntegrationValue('FACEIT_API_KEY');
+  let apiKey = getIntegrationValue('FACEIT_API_KEY');
   if (!apiKey) {
-    throw new Error('Avtomatik FACEIT sinxronlash uchun Admin Panel -> Auth Keys bo‘limiga FACEIT_API_KEY kiriting.');
+    await restoreSecretsFromSupabase();
+    apiKey = getIntegrationValue('FACEIT_API_KEY');
+  }
+  if (!apiKey) {
+    if (user.role === 'admin') {
+      throw new Error('FACEIT API kaliti hali sozlanmagan. Admin Panel -> Auth Keys bo‘limiga kiriting.');
+    }
+    throw new Error('FACEIT sinxronizatsiyasi hozircha tayyorlanmoqda. Birozdan so‘ng qayta urinib ko‘ring.');
   }
   if (!user.steam_id && !user.faceit_nickname) {
     throw new Error('Steam yoki FACEIT akkaunt bilan kiring.');
@@ -455,8 +560,8 @@ export async function syncUserFaceitMatches(user: {
   );
 
   const histRes = await fetch(
-    `https://open.faceit.com/data/v4/players/${player.player_id}/history?game=cs2&limit=25`,
-    { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(10000) }
+    `https://open.faceit.com/data/v4/players/${player.player_id}/history?game=cs2&limit=100`,
+    { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(12000) }
   );
   if (!histRes.ok) {
     throw new Error('FACEIT o‘yinlar tarixini yuklab bo‘lmadi.');
@@ -474,7 +579,7 @@ export async function syncUserFaceitMatches(user: {
   const rawItems = hist.items || [];
   const detailMap = new Map<string, { map: string; demoUrl: string | null }>();
   await Promise.all(
-    rawItems.slice(0, 12).map(async (item) => {
+    rawItems.slice(0, 20).map(async (item) => {
       try {
         const mRes = await fetch(
           `https://open.faceit.com/data/v4/matches/${encodeURIComponent(item.match_id)}`,
@@ -518,7 +623,7 @@ export async function syncUserFaceitMatches(user: {
       INSERT INTO discovered_matches
       (id, user_id, external_id, source, map_name, score_my, score_opp, result, played_at, room_url, demo_url, is_imported)
       VALUES (?, ?, ?, 'FACEIT', ?, ?, ?, ?, ?, ?, ?, 0)
-      ON CONFLICT(id) DO UPDATE SET map_name = excluded.map_name, demo_url = COALESCE(excluded.demo_url, demo_url)
+      ON CONFLICT(id) DO UPDATE SET map_name = CASE WHEN excluded.map_name != 'CS2' THEN excluded.map_name ELSE map_name END, demo_url = COALESCE(excluded.demo_url, demo_url)
     `).run(
       id,
       user.id,
