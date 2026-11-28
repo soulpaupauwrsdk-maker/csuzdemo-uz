@@ -165,6 +165,22 @@ export function initDb(customDbPath?: string): DatabaseSync {
       value TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS discovered_matches (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      external_id TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'FACEIT',
+      map_name TEXT NOT NULL,
+      score_my INTEGER NOT NULL DEFAULT 0,
+      score_opp INTEGER NOT NULL DEFAULT 0,
+      result TEXT NOT NULL DEFAULT 'loss',
+      played_at TEXT NOT NULL,
+      room_url TEXT,
+      demo_url TEXT,
+      is_imported INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
 
   // Safe migrations for existing local databases

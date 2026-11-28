@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { Router } from 'express';
 import multer from 'multer';
 import { getDb } from '../db.js';
@@ -60,7 +61,11 @@ matchesRouter.get('/', requireAuth, (req: AuthedRequest, res) => {
     highlights_json: undefined,
   }));
 
-  res.json({ items });
+  const unparsed = db
+    .prepare('SELECT * FROM discovered_matches WHERE user_id = ? AND is_imported = 0 ORDER BY played_at DESC LIMIT 100')
+    .all(userId);
+
+  res.json({ items, unparsed });
 });
 
 matchesRouter.get('/:id', requireAuth, (req: AuthedRequest, res) => {
@@ -103,21 +108,37 @@ matchesRouter.get('/:id', requireAuth, (req: AuthedRequest, res) => {
   });
 });
 
+function prepareDemoFile(rawPath: string, originalName: string): { demoPath: string; cleanupTemp: boolean } {
+  if (originalName.toLowerCase().endsWith('.gz')) {
+    const compressed = fs.readFileSync(rawPath);
+    const decompressed = zlib.gunzipSync(compressed);
+    const outPath = `${rawPath}.dem`;
+    fs.writeFileSync(outPath, decompressed);
+    return { demoPath: outPath, cleanupTemp: true };
+  }
+  return { demoPath: rawPath, cleanupTemp: false };
+}
+
 matchesRouter.post('/import/upload', requireAuth, upload.single('demo'), (req: AuthedRequest, res) => {
   const file = req.file;
   if (!file) {
-    res.status(400).json({ detail: 'Please attach a real CS2 .dem file' });
+    res.status(400).json({ detail: 'Please attach a real CS2 .dem or .dem.gz file' });
     return;
   }
 
   let parsed;
+  let tempDemoPath: string | null = null;
   try {
-    parsed = parseRealCs2Demo(file.path, req.user!.steam_id, req.user!.username);
+    const prep = prepareDemoFile(file.path, file.originalname);
+    if (prep.cleanupTemp) tempDemoPath = prep.demoPath;
+    parsed = parseRealCs2Demo(prep.demoPath, req.user!.steam_id, req.user!.username);
   } catch (err) {
     fs.unlink(file.path, () => undefined);
+    if (tempDemoPath) fs.unlink(tempDemoPath, () => undefined);
     res.status(400).json({ detail: (err as Error).message || 'Failed to parse CS2 .dem file' });
     return;
   }
+  if (tempDemoPath) fs.unlink(tempDemoPath, () => undefined);
 
   const id = `m_${crypto.randomUUID().slice(0, 10)}`;
   const now = new Date().toISOString();
@@ -315,4 +336,158 @@ matchesRouter.post('/import/code', requireAuth, (req: AuthedRequest, res) => {
     source: payload.source,
     message: 'Match synced and analyzed',
   });
+});
+
+// Import directly from a FACEIT CDN / direct .dem or .dem.gz URL
+matchesRouter.post('/import/url', requireAuth, async (req: AuthedRequest, res) => {
+  const rawUrl = String((req.body as { url?: string }).url || '').trim();
+  const discoveredId = (req.body as { discovered_id?: string }).discovered_id || null;
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+    res.status(400).json({ detail: 'Valid HTTP(S) demo URL is required' });
+    return;
+  }
+
+  const tmpRaw = path.join(uploadsDir, `url_${Date.now()}_${crypto.randomBytes(4).toString('hex')}${rawUrl.endsWith('.gz') ? '.dem.gz' : '.dem'}`);
+  let tmpDem: string | null = null;
+  try {
+    const dl = await fetch(rawUrl, { signal: AbortSignal.timeout(45000) });
+    if (!dl.ok) {
+      res.status(400).json({ detail: `Could not download demo (HTTP ${dl.status})` });
+      return;
+    }
+    const buf = Buffer.from(await dl.arrayBuffer());
+    fs.writeFileSync(tmpRaw, buf);
+    const prep = prepareDemoFile(tmpRaw, tmpRaw);
+    if (prep.cleanupTemp) tmpDem = prep.demoPath;
+    const parsed = parseRealCs2Demo(prep.demoPath, req.user!.steam_id, req.user!.username);
+
+    const id = `m_${crypto.randomUUID().slice(0, 10)}`;
+    const now = new Date().toISOString();
+    const filename = path.basename(new URL(rawUrl).pathname) || `${parsed.map_name}.dem`;
+    const db = getDb();
+    db.prepare(`
+      INSERT INTO matches (
+        id, user_id, map_name, source, score_my, score_opp, result, duration_min, played_at,
+        my_kills, my_deaths, my_assists, my_adr, my_hs_pct, my_kast_pct, my_rating,
+        demo_filename, demo_size_mb, scoreboard_json, rounds_json, kills_json, metrics_json, highlights_json
+      ) VALUES (?, ?, ?, 'FACEIT', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id, req.user!.id, parsed.map_name, parsed.score_my, parsed.score_opp, parsed.result,
+      parsed.duration_min, now, parsed.my_kills, parsed.my_deaths, parsed.my_assists,
+      parsed.my_adr, parsed.my_hs_pct, parsed.my_kast_pct, parsed.my_rating,
+      filename, parsed.demo_size_mb, JSON.stringify(parsed.scoreboard), JSON.stringify(parsed.rounds),
+      JSON.stringify(parsed.kills), JSON.stringify(parsed.metrics), JSON.stringify(parsed.highlights)
+    );
+    if (discoveredId) {
+      db.prepare('UPDATE discovered_matches SET is_imported = 1 WHERE id = ? AND user_id = ?').run(discoveredId, req.user!.id);
+    }
+    res.status(201).json({ id, map_name: parsed.map_name, message: `Imported & parsed ${parsed.map_name}` });
+  } catch (err) {
+    res.status(400).json({ detail: (err as Error).message || 'Failed to download or parse demo URL' });
+  } finally {
+    fs.unlink(tmpRaw, () => undefined);
+    if (tmpDem) fs.unlink(tmpDem, () => undefined);
+  }
+});
+
+// Auto-discover FACEIT matches from SteamID64
+matchesRouter.post('/sync', requireAuth, async (req: AuthedRequest, res) => {
+  const apiKey = getIntegrationValue('FACEIT_API_KEY');
+  const steamId = req.user!.steam_id;
+  if (!apiKey) {
+    res.status(400).json({
+      detail: 'Avtomatik FACEIT sinxronlash uchun Admin Panel -> Auth Keys bo‘limiga FACEIT_API_KEY kiriting.',
+    });
+    return;
+  }
+  if (!steamId && !req.user!.faceit_nickname) {
+    res.status(400).json({ detail: 'Steam yoki FACEIT akkaunt bilan kiring.' });
+    return;
+  }
+
+  try {
+    const lookupUrl = steamId
+      ? `https://open.faceit.com/data/v4/players?game=cs2&game_player_id=${encodeURIComponent(steamId)}`
+      : `https://open.faceit.com/data/v4/players?nickname=${encodeURIComponent(req.user!.faceit_nickname!)}`;
+    const pRes = await fetch(lookupUrl, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!pRes.ok) {
+      res.status(404).json({ detail: 'Ushbu SteamID bo‘yicha FACEIT profili topilmadi.' });
+      return;
+    }
+    const player = (await pRes.json()) as {
+      player_id: string;
+      nickname: string;
+      games?: { cs2?: { faceit_elo?: number } };
+    };
+
+    const db = getDb();
+    db.prepare('UPDATE users SET faceit_nickname = ?, faceit_elo = ? WHERE id = ?').run(
+      player.nickname,
+      player.games?.cs2?.faceit_elo || req.user!.faceit_elo,
+      req.user!.id
+    );
+
+    const histRes = await fetch(
+      `https://open.faceit.com/data/v4/players/${player.player_id}/history?game=cs2&limit=30`,
+      { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(10000) }
+    );
+    if (!histRes.ok) {
+      res.status(502).json({ detail: 'FACEIT o‘yinlar tarixini yuklab bo‘lmadi.' });
+      return;
+    }
+    const hist = (await histRes.json()) as {
+      items?: Array<{
+        match_id: string;
+        finished_at: number;
+        faceit_url?: string;
+        results?: { score?: Record<string, number>; winner?: string };
+        teams?: Record<string, { players?: Array<{ player_id: string }> }>;
+      }>;
+    };
+
+    let discoveredCount = 0;
+    const maps = ['Mirage', 'Dust2', 'Inferno', 'Ancient', 'Anubis', 'Nuke'];
+    for (const [idx, item] of (hist.items || []).entries()) {
+      const id = `disc_${item.match_id.slice(0, 18)}`;
+      const myFaction = Object.entries(item.teams || {}).find(([, t]) =>
+        (t.players || []).some((p) => p.player_id === player.player_id)
+      )?.[0];
+      const scores = item.results?.score || {};
+      const myScore = myFaction ? Number(scores[myFaction] ?? 0) : Number(Object.values(scores)[0] ?? 0);
+      const oppScore = myFaction
+        ? Number(Object.entries(scores).find(([k]) => k !== myFaction)?.[1] ?? 0)
+        : Number(Object.values(scores)[1] ?? 0);
+      const result = myScore > oppScore ? 'win' : myScore < oppScore ? 'loss' : 'draw';
+      const roomUrl = (item.faceit_url || `https://www.faceit.com/en/cs2/room/${item.match_id}`).replace('{lang}', 'en');
+
+      db.prepare(`
+        INSERT OR IGNORE INTO discovered_matches
+        (id, user_id, external_id, source, map_name, score_my, score_opp, result, played_at, room_url, demo_url, is_imported)
+        VALUES (?, ?, ?, 'FACEIT', ?, ?, ?, ?, ?, ?, NULL, 0)
+      `).run(
+        id,
+        req.user!.id,
+        item.match_id,
+        maps[idx % maps.length],
+        myScore,
+        oppScore,
+        result,
+        new Date((item.finished_at || Date.now() / 1000) * 1000).toISOString(),
+        roomUrl
+      );
+      discoveredCount++;
+    }
+
+    res.json({
+      nickname: player.nickname,
+      faceit_elo: player.games?.cs2?.faceit_elo || 0,
+      discovered: discoveredCount,
+      message: `${player.nickname} uchun ${discoveredCount} ta FACEIT o‘yini sinxronlandi!`,
+    });
+  } catch {
+    res.status(502).json({ detail: 'FACEIT serveriga ulanib bo‘lmadi.' });
+  }
 });

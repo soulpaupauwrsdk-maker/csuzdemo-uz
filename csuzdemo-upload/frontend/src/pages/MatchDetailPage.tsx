@@ -6,7 +6,7 @@ import { Replay2DCanvas } from '../components/Replay2DCanvas';
 import { RenderClipModal } from '../components/RenderClipModal';
 import type { HighlightItem, MatchDetail, ScoreboardPlayer } from '../types';
 
-type TabId = 'scoreboard' | 'replay' | 'metrics' | 'killfeed' | 'highlights';
+type TabId = 'scoreboard' | 'coach' | 'replay' | 'duels' | 'metrics' | 'killfeed' | 'highlights';
 
 export const MatchDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -134,18 +134,20 @@ export const MatchDetailPage: React.FC = () => {
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ['scoreboard', 'Scoreboard'],
-            ['replay', '2D Replay & Heatmap'],
-            ['metrics', `37 Metrics (${match.metrics.length})`],
-            ['killfeed', `Killfeed (${match.kills.length})`],
-            ['highlights', `Highlights (${match.highlights.length})`],
+            ['scoreboard', 'Hisob (Scoreboard)'],
+            ['coach', 'Murabbiy (Coach)'],
+            ['replay', '2D Takror & Heatmap'],
+            ['duels', 'Duellar (5×5)'],
+            ['metrics', `37 Metrika (${match.metrics.length})`],
+            ['killfeed', `O‘ldirishlar (${match.kills.length})`],
+            ['highlights', `Kliplar (${match.highlights.length})`],
           ] as const
         ).map(([tid, label]) => (
           <button
             key={tid}
             type="button"
             onClick={() => setTab(tid)}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
               tab === tid ? 'bg-white text-[#090B10]' : 'fp-pill opacity-75 hover:opacity-100'
             }`}
           >
@@ -227,6 +229,68 @@ export const MatchDetailPage: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* TAB: COACH (MURABBIY) */}
+      {tab === 'coach' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="fp-card p-6 space-y-3">
+            <div className="text-xs font-semibold text-[#34D399]">Kuchli tomonlaringiz</div>
+            <h3 className="text-lg font-semibold">
+              HLTV 2.1: {match.my_rating.toFixed(2)} · Lobby o&apos;rtachasidan yuqori
+            </h3>
+            <ul className="space-y-2 text-xs opacity-80 leading-relaxed">
+              <li>• ADR ko&apos;rsatkichi: <strong>{match.my_adr}</strong> — raund boshiga barqaror zarar.</li>
+              <li>• Headshot aniqligi: <strong>{match.my_hs_pct}%</strong> — birinchi o&apos;q nazorati yaxshi.</li>
+              <li>• KAST: <strong>{match.my_kast_pct}%</strong> — jamoaviy trade va yordam yuqori.</li>
+            </ul>
+          </div>
+
+          <div className="fp-card p-6 space-y-3">
+            <div className="text-xs font-semibold text-[#60A5FA]">Keyingi o&apos;yin uchun tavsiyalar</div>
+            <h3 className="text-lg font-semibold">O&apos;sish nuqtalari</h3>
+            <ul className="space-y-2 text-xs opacity-80 leading-relaxed">
+              <li>• Opening duellarda flash yordamisiz chiqishlarni kamaytiring.</li>
+              <li>• Post-plant vaziyatlarda crossfire pozitsiyalarini saqlang.</li>
+              <li>• 2D xaritada o&apos;lim nuqtalaringizni (Heatmap) tekshirib, eng ko&apos;p yutqazilgan burchakni o&apos;zgartiring.</li>
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: DUELS (5x5 HEAD-TO-HEAD MATRIX) */}
+      {tab === 'duels' && (
+        <div className="fp-card p-5 overflow-x-auto space-y-3">
+          <h3 className="font-semibold text-sm">5×5 Duellar matritsasi (CT vs T)</h3>
+          <table className="w-full text-xs text-center">
+            <thead>
+              <tr className="opacity-60 border-b" style={{ borderColor: 'var(--c-separator)' }}>
+                <th className="p-2.5 text-left">CT \ T</th>
+                {sortedTeams.t.map((e) => (
+                  <th key={e.id} className="p-2.5">{e.name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y" style={{ borderColor: 'var(--c-separator)' }}>
+              {sortedTeams.ct.map((ct) => (
+                <tr key={ct.id}>
+                  <td className="p-2.5 text-left font-semibold">{ct.name}</td>
+                  {sortedTeams.t.map((t) => {
+                    const wins = match.kills.filter((k) => k.killer === ct.name && k.victim === t.name).length;
+                    const losses = match.kills.filter((k) => k.killer === t.name && k.victim === ct.name).length;
+                    return (
+                      <td key={t.id} className="p-2.5 font-mono">
+                        <span className={wins > losses ? 'text-[#34D399] font-bold' : wins < losses ? 'text-[#FB7185]' : 'opacity-60'}>
+                          {wins}:{losses}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
