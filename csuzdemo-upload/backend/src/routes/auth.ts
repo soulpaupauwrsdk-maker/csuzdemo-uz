@@ -16,6 +16,7 @@ import {
   getPublicBaseUrl,
 } from '../integrations.js';
 import { syncUserToSupabase } from '../supabase.js';
+import { syncUserFaceitMatches } from './matches.js';
 import type { UserRecord } from '../types.js';
 
 export const authRouter = Router();
@@ -259,6 +260,9 @@ authRouter.get('/steam/callback', async (req, res) => {
       username: profile.username,
       avatarUrl: profile.avatarUrl,
     });
+
+    // Automatically sync this player's FACEIT ELO, stats & recent CS2 matches in background!
+    void syncUserFaceitMatches(user).catch(() => undefined);
 
     const token = signToken(user.id, user.role);
     res.redirect(
