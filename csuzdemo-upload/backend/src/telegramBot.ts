@@ -31,24 +31,26 @@ export function createTelegramLinkToken(userId: string, lang: 'uz' | 'ru' | 'en'
 }
 
 function getLinkedMessage(lang: 'uz' | 'ru' | 'en'): string {
+  const url = getFrontendUrl();
+  const siteLink = `<a href="${url}">csuzdemo.uz</a>`;
   if (lang === 'ru') {
     return (
       '✅ <b>CSUZDEMO Bot подключён!</b>\n\n' +
       'Готовые MP4-клипы и уведомления по матчам будут приходить прямо в этот чат.\n\n' +
-      'Язык бота синхронизируется с вашим профилем на <b>csuzdemo.uz</b>. Для отключения отправьте /unlink.'
+      `Язык бота синхронизируется с вашим профилем на ${siteLink}. Для отключения отправьте /unlink.`
     );
   }
   if (lang === 'en') {
     return (
       '✅ <b>CSUZDEMO Bot linked!</b>\n\n' +
       'Rendered MP4 highlights and match alerts will now arrive directly in this chat.\n\n' +
-      'Language syncs automatically from <b>csuzdemo.uz</b>. Send /unlink anytime to disconnect.'
+      `Language syncs automatically from ${siteLink}. Send /unlink anytime to disconnect.`
     );
   }
   return (
     '✅ <b>CSUZDEMO Bot muvaffaqiyatli ulandi!</b>\n\n' +
     'Tayyorlangan MP4 kliplar va o‘yin xabarnomalari endi to‘g‘ridan-to‘g‘ri shu chatga keladi.\n\n' +
-    'Til sozlamasi <b>csuzdemo.uz</b> profilingiz bilan avtomatik sinxronlanadi. Uzish uchun: /unlink'
+    `Til sozlamasi ${siteLink} profilingiz bilan avtomatik sinxronlanadi. Uzish uchun: /unlink`
   );
 }
 
@@ -58,19 +60,29 @@ function getUnlinkedMessage(lang: 'uz' | 'ru' | 'en'): string {
   return '🔌 Telegram akkauntingiz CSUZDEMO saytidan uzildi.';
 }
 
-async function sendTelegramApiMessage(chatId: string, htmlText: string): Promise<boolean> {
+async function sendTelegramApiMessage(
+  chatId: string,
+  htmlText: string,
+  button?: { text: string; url: string }
+): Promise<boolean> {
   const token = getIntegrationValue('TELEGRAM_BOT_TOKEN');
   if (!token) return false;
   try {
+    const payload: Record<string, unknown> = {
+      chat_id: chatId,
+      text: htmlText,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    };
+    if (button) {
+      payload.reply_markup = {
+        inline_keyboard: [[{ text: button.text, url: button.url }]],
+      };
+    }
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: htmlText,
-        parse_mode: 'HTML',
-        disable_web_page_preview: true,
-      }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8000),
     });
     return res.ok;
@@ -125,11 +137,15 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<stri
       .prepare('SELECT * FROM users WHERE telegram_chat_id = ?')
       .get(chatId) as unknown as UserRecord | undefined;
 
+    const appUrl = getFrontendUrl();
     const reply = existing
       ? getLinkedMessage((existing.preferred_lang as 'uz' | 'ru' | 'en') || 'uz')
-      : `👋 Assalomu alaykum! Akkauntingizni ulash uchun <b>csuzdemo.uz</b> saytida "Telegramni ulash" tugmasini bosing.`;
+      : `👋 Assalomu alaykum! Akkauntingizni ulash uchun <a href="${appUrl}/clips">CSUZDEMO</a> saytiga kirib <b>"Telegramni ulash"</b> tugmasini bosing.`;
 
-    await sendTelegramApiMessage(chatId, reply);
+    await sendTelegramApiMessage(chatId, reply, {
+      text: existing ? '🎬 Kliplarimni ochish' : '🚀 CSUZDEMO ni ochish',
+      url: `${appUrl}/clips`,
+    });
     return reply;
   }
 
@@ -149,13 +165,14 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<stri
 
   // 3. /status
   if (text.startsWith('/status')) {
+    const appUrl = getFrontendUrl();
     const existing = db
       .prepare('SELECT * FROM users WHERE telegram_chat_id = ?')
       .get(chatId) as unknown as UserRecord | undefined;
     const reply = existing
-      ? `🎮 <b>${existing.username}</b>\n🪙 Balans: <b>${existing.coins} tanga</b>\n🌐 csuzdemo.uz`
-      : '❌ Telegram hali ulanmagan. csuzdemo.uz saytiga kiring va "Telegramni ulash" tugmasini bosing.';
-    await sendTelegramApiMessage(chatId, reply);
+      ? `🎮 <b>${existing.username}</b>\n🪙 Balans: <b>${existing.coins} tanga</b>\n🌐 <a href="${appUrl}">csuzdemo.uz</a>`
+      : `❌ Telegram hali ulanmagan. <a href="${appUrl}/clips">CSUZDEMO</a> saytiga kiring va "Telegramni ulash" tugmasini bosing.`;
+    await sendTelegramApiMessage(chatId, reply, { text: '🚀 Saytni ochish', url: `${appUrl}/clips` });
     return reply;
   }
 
