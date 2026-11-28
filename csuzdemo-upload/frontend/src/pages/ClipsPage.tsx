@@ -335,32 +335,36 @@ export const ClipsPage: React.FC = () => {
             style={{ background: 'rgba(13, 17, 26, 0.96)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-64 overflow-hidden">
-              <img
-                src={getMapImage(previewClip.map_name)}
-                alt={previewClip.map_name}
+            <div className="relative h-72 bg-black overflow-hidden">
+              <video
+                key={previewClip.id}
+                src={`/api/clips/${previewClip.id}/download`}
+                poster={getMapImage(previewClip.map_name)}
+                controls
+                autoPlay
+                playsInline
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0d111a] via-black/30 to-transparent" />
               <button
                 type="button"
                 onClick={() => setPreviewClip(null)}
-                className="absolute top-3 right-3 p-2 rounded-full fp-glass cursor-pointer"
+                className="absolute top-3 right-3 p-2 rounded-full fp-glass cursor-pointer z-10"
                 aria-label="Yopish"
               >
                 <X className="w-4 h-4" />
               </button>
-              <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
-                <div>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#60A5FA]/25 text-[#93C5FD]">
-                    {previewClip.highlight_type} · {previewClip.map_name}
-                  </span>
-                  <h3 className="text-lg font-bold mt-1">{previewClip.title}</h3>
-                </div>
-                <span className="px-2.5 py-1 rounded-lg text-xs font-mono bg-black/65">
-                  {previewClip.options?.quality || '1080p'} · {previewClip.options?.fps || 120} FPS
+            </div>
+
+            <div className="px-5 pt-4 flex items-center justify-between gap-3">
+              <div>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#60A5FA]/20 text-[#93C5FD]">
+                  {previewClip.highlight_type} · {previewClip.map_name}
                 </span>
+                <h3 className="text-base font-bold mt-1">{previewClip.title}</h3>
               </div>
+              <span className="px-2.5 py-1 rounded-lg text-xs font-mono bg-white/8">
+                {previewClip.options?.quality || '1080p'} · {previewClip.options?.fps || 120} FPS
+              </span>
             </div>
 
             <div className="p-5 flex flex-wrap items-center justify-between gap-3">
@@ -372,7 +376,8 @@ export const ClipsPage: React.FC = () => {
               </Link>
               <div className="flex items-center gap-2">
                 <a
-                  href={`/api/clips/${previewClip.id}/download`}
+                  href={`/api/clips/${previewClip.id}/download?dl=1`}
+                  download
                   className="fp-btn-amber px-4 py-2 text-xs inline-flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" /> MP4 yuklab olish

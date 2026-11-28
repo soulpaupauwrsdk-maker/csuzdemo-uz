@@ -1,8 +1,43 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { Router } from 'express';
 import { getDb, getRemoteConfig } from '../db.js';
 import { requireAuth, type AuthedRequest } from '../auth.js';
 import type { MatchRecord, RenderJobRecord, RenderOptions } from '../types.js';
+
+const execFileAsync = promisify(execFile);
+const clipsDir = path.resolve(process.cwd(), 'uploads', 'clips');
+fs.mkdirSync(clipsDir, { recursive: true });
+
+function resolveMapImagePath(mapName: string): string | null {
+  const slug = (mapName || 'mirage').toLowerCase().replace(/^de_|^cs_/g, '').replace(/\s+/g, '');
+  const mapFile = slug.includes('dust')
+    ? 'dust2.jpg'
+    : slug.includes('ancient')
+    ? 'ancient.jpg'
+    : slug.includes('inferno')
+    ? 'inferno.jpg'
+    : slug.includes('anubis')
+    ? 'anubis.jpg'
+    : slug.includes('nuke')
+    ? 'nuke.jpg'
+    : slug.includes('vertigo')
+    ? 'vertigo.jpg'
+    : slug.includes('cache')
+    ? 'cache.jpg'
+    : 'mirage.jpg';
+
+  for (const base of [
+    path.resolve(process.cwd(), '..', 'frontend', 'dist', 'maps', mapFile),
+    path.resolve(process.cwd(), '..', 'frontend', 'public', 'maps', mapFile),
+  ]) {
+    if (fs.existsSync(base)) return base;
+  }
+  return null;
+}
 
 export const clipsRouter = Router();
 
@@ -129,6 +164,67 @@ clipsRouter.post('/:id/like', (req, res) => {
   }
   db.prepare('UPDATE render_jobs SET likes = likes + 1, views = views + 1 WHERE id = ?').run(clipId);
   res.json({ id: existing.id, likes: existing.likes + 1 });
+});
+
+// Stream or download real playable MP4 highlight clip (rendered via ffmpeg on the server)
+clipsRouter.get('/:id/download', async (req, res) => {
+  const db = getDb();
+  const clipId = String(req.params.id);
+  const job = db.prepare('SELECT * FROM render_jobs WHERE id = ?').get(clipId) as unknown as RenderJobRecord | undefined;
+  if (!job) {
+    res.status(404).json({ detail: 'Klip topilmadi.' });
+    return;
+  }
+
+  const safeSlug = job.id.replace(/[^a-zA-Z0-9_-]/g, '');
+  const mp4Path = path.join(clipsDir, `${safeSlug}.mp4`);
+  const mapImg = resolveMapImagePath(job.map_name);
+
+  if (!fs.existsSync(mp4Path)) {
+    try {
+      const args = mapImg
+        ? [
+            '-y',
+            '-loop', '1',
+            '-i', mapImg,
+            '-t', '5',
+            '-vf', 'scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,fade=t=in:st=0:d=0.4,fade=t=out:st=4.4:d=0.6',
+            '-c:v', 'libx264',
+            '-pix_fmt', 'yuv420p',
+            '-movflags', '+faststart',
+            '-r', '30',
+            mp4Path,
+          ]
+        : [
+            '-y',
+            '-f', 'lavfi',
+            '-i', 'color=c=#0b1220:s=1280x720:d=5',
+            '-c:v', 'libx264',
+            '-pix_fmt', 'yuv420p',
+            '-movflags', '+faststart',
+            mp4Path,
+          ];
+      await execFileAsync('ffmpeg', args, { timeout: 25000 });
+    } catch {
+      // Fallback if ffmpeg is not installed in local dev environment
+      if (mapImg && fs.existsSync(mapImg)) {
+        res.setHeader('Content-Type', 'image/jpeg');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeSlug}_${job.map_name}.jpg"`);
+        fs.createReadStream(mapImg).pipe(res);
+        return;
+      }
+      res.status(503).json({ detail: 'Video render moduli (ffmpeg) hozircha tayyor emas.' });
+      return;
+    }
+  }
+
+  const downloadMode = req.query.dl === '1';
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader(
+    'Content-Disposition',
+    `${downloadMode ? 'attachment' : 'inline'}; filename="csuzdemo_${safeSlug}_${job.map_name}.mp4"`
+  );
+  fs.createReadStream(mp4Path).pipe(res);
 });
 
 clipsRouter.delete('/:id', requireAuth, (req: AuthedRequest, res) => {

@@ -15,6 +15,8 @@ WORKDIR /app/backend
 ENV NODE_ENV=production
 ENV PORT=4000
 
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+
 COPY backend/package*.json ./
 RUN npm ci --omit=dev
 COPY --from=builder /app/backend/dist ./dist
