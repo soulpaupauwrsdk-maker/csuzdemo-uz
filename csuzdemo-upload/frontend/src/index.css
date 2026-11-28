@@ -133,6 +133,35 @@ h1, h2, h3 {
   border-color: rgba(255, 255, 255, 0.22);
 }
 
+/* Luxurious Translucent Amber-Gold Glass Action Button */
+.fp-btn-amber {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(217, 119, 6, 0.14) 100%);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  border-radius: 9999px;
+  font-weight: 600;
+  box-shadow:
+    0 6px 20px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(254, 243, 199, 0.25);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.fp-btn-amber:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.34) 0%, rgba(217, 119, 6, 0.22) 100%);
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow:
+    0 8px 26px rgba(245, 158, 11, 0.24),
+    inset 0 1px 0 rgba(254, 243, 199, 0.35);
+  transform: translateY(-1px);
+}
+
+.fp-btn-amber:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
 /* Primary Liquid Glass Prominent Button */
 .fp-btn-primary {
   background: var(--c-accent);

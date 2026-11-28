@@ -17,14 +17,79 @@ import {
 import { apiFetch } from '../api/client';
 import type { MatchListItem } from '../types';
 
-const MAP_EMBLEMS: Record<string, { abbr: string; bg: string; border: string; rowBg: string }> = {
-  Mirage: { abbr: 'MRG', bg: 'bg-[#ef4444]/20 text-[#fca5a5]', border: 'border-[#ef4444]/35', rowBg: 'from-[#ef4444]/8' },
-  Dust2: { abbr: 'D2', bg: 'bg-[#f59e0b]/20 text-[#fcd34d]', border: 'border-[#f59e0b]/35', rowBg: 'from-[#f59e0b]/8' },
-  Ancient: { abbr: 'ANC', bg: 'bg-[#10b981]/20 text-[#6ee7b7]', border: 'border-[#10b981]/35', rowBg: 'from-[#10b981]/8' },
-  Inferno: { abbr: 'INF', bg: 'bg-[#f97316]/20 text-[#fdba74]', border: 'border-[#f97316]/35', rowBg: 'from-[#f97316]/8' },
-  Anubis: { abbr: 'ANB', bg: 'bg-[#38bdf8]/20 text-[#7dd3fc]', border: 'border-[#38bdf8]/35', rowBg: 'from-[#38bdf8]/8' },
-  Nuke: { abbr: 'NUK', bg: 'bg-[#6366f1]/20 text-[#a5b4fc]', border: 'border-[#6366f1]/35', rowBg: 'from-[#6366f1]/8' },
-  Overpass: { abbr: 'OVP', bg: 'bg-[#a855f7]/20 text-[#d8b4fe]', border: 'border-[#a855f7]/35', rowBg: 'from-[#a855f7]/8' },
+const MAP_EMBLEMS: Record<string, { abbr: string; grad: string; glow: string; border: string; rowBg: string; glyph: string }> = {
+  Mirage: {
+    abbr: 'MRG',
+    grad: 'from-[#ef4444]/35 via-[#f97316]/25 to-[#7f1d1d]/40',
+    glow: 'shadow-[0_0_18px_rgba(239,68,68,0.28)]',
+    border: 'border-[#f87171]/40 text-[#fecaca]',
+    rowBg: 'from-[#ef4444]/10',
+    glyph: 'M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4z',
+  },
+  Dust2: {
+    abbr: 'D2',
+    grad: 'from-[#f59e0b]/35 via-[#d97706]/25 to-[#78350f]/40',
+    glow: 'shadow-[0_0_18px_rgba(245,158,11,0.28)]',
+    border: 'border-[#fbbf24]/40 text-[#fef3c7]',
+    rowBg: 'from-[#f59e0b]/10',
+    glyph: 'M12 2l2.6 6.2L21 9l-4.8 4.2 1.4 6.5L12 16.4 6.4 19.7l1.4-6.5L3 9l6.4-.8L12 2z',
+  },
+  Ancient: {
+    abbr: 'ANC',
+    grad: 'from-[#10b981]/35 via-[#059669]/25 to-[#064e3b]/40',
+    glow: 'shadow-[0_0_18px_rgba(16,185,129,0.28)]',
+    border: 'border-[#34d399]/40 text-[#d1fae5]',
+    rowBg: 'from-[#10b981]/10',
+    glyph: 'M12 3l9 16H3L12 3zm0 5.5L7.5 16h9L12 8.5z',
+  },
+  Inferno: {
+    abbr: 'INF',
+    grad: 'from-[#f97316]/35 via-[#ea580c]/25 to-[#7c2d12]/40',
+    glow: 'shadow-[0_0_18px_rgba(249,115,22,0.28)]',
+    border: 'border-[#fb923c]/40 text-[#ffedd5]',
+    rowBg: 'from-[#f97316]/10',
+    glyph: 'M12 2c2 4 6 5.5 6 10a6 6 0 11-12 0c0-2.5 1.2-4.8 3-6.5.2 2 1.2 3 2.2 3.2C10.5 6 11 4 12 2z',
+  },
+  Anubis: {
+    abbr: 'ANB',
+    grad: 'from-[#38bdf8]/35 via-[#0284c7]/25 to-[#0c4a6e]/40',
+    glow: 'shadow-[0_0_18px_rgba(56,189,248,0.28)]',
+    border: 'border-[#38bdf8]/40 text-[#e0f2fe]',
+    rowBg: 'from-[#38bdf8]/10',
+    glyph: 'M12 3l8 6-3 12H7L4 9l8-6z',
+  },
+  Nuke: {
+    abbr: 'NUK',
+    grad: 'from-[#6366f1]/35 via-[#4f46e5]/25 to-[#312e81]/40',
+    glow: 'shadow-[0_0_18px_rgba(99,102,241,0.28)]',
+    border: 'border-[#818cf8]/40 text-[#e0e7ff]',
+    rowBg: 'from-[#6366f1]/10',
+    glyph: 'M12 12m-3 0a3 3 0 106 0 3 3 0 10-6 0M12 2v5M12 17v5M4.2 6.5l4.3 2.5M15.5 15l4.3 2.5M19.8 6.5L15.5 9M8.5 15l-4.3 2.5',
+  },
+  Overpass: {
+    abbr: 'OVP',
+    grad: 'from-[#a855f7]/35 via-[#7e22ce]/25 to-[#581c87]/40',
+    glow: 'shadow-[0_0_18px_rgba(168,85,247,0.28)]',
+    border: 'border-[#c084fc]/40 text-[#f3e8ff]',
+    rowBg: 'from-[#a855f7]/10',
+    glyph: 'M3 15c3-6 15-6 18 0M6 15v5M18 15v5M12 12v8',
+  },
+};
+
+const MapCrest: React.FC<{ mapName: string }> = ({ mapName }) => {
+  const emblem = MAP_EMBLEMS[mapName] || MAP_EMBLEMS.Mirage;
+  return (
+    <div
+      className={`w-12 h-12 rounded-2xl border bg-gradient-to-br ${emblem.grad} ${emblem.border} ${emblem.glow} flex flex-col items-center justify-center shrink-0 relative overflow-hidden`}
+    >
+      <svg viewBox="0 0 24 24" className="w-5 h-5 opacity-90" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d={emblem.glyph} />
+      </svg>
+      <span className="text-[9px] font-mono font-bold tracking-wider leading-none mt-0.5 opacity-95">
+        {emblem.abbr}
+      </span>
+    </div>
+  );
 };
 
 interface DiscoveredMatch {
@@ -386,9 +451,7 @@ export const MatchesPage: React.FC = () => {
                             className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r ${emblem.rowBg} via-transparent to-transparent hover:bg-white/5 transition-colors`}
                           >
                             <div className="flex items-center gap-3.5">
-                              <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-mono font-black text-[11px] shrink-0 ${emblem.bg} ${emblem.border}`}>
-                                {emblem.abbr}
-                              </div>
+                              <MapCrest mapName={row.map_name} />
                               <div>
                                 <div className="flex items-center gap-2">
                                   <span className="font-semibold text-sm">{row.map_name}</span>
@@ -439,25 +502,27 @@ export const MatchesPage: React.FC = () => {
                       return (
                         <div
                           key={row.id}
-                          className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r ${emblem.rowBg} via-transparent to-transparent`}
+                          className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r ${emblem.rowBg} via-transparent to-transparent hover:bg-white/[0.03] transition-colors`}
                         >
                           <div className="flex items-center gap-3.5">
-                            <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-mono font-black text-[11px] shrink-0 ${emblem.bg} ${emblem.border}`}>
-                              {emblem.abbr}
-                            </div>
+                            <MapCrest mapName={row.map_name} />
                             <div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-sm">{row.map_name}</span>
+                              <div className="flex items-center gap-2.5">
+                                <span className="font-semibold text-[15px] tracking-tight">{row.map_name}</span>
                                 <span
-                                  className={`font-mono font-bold text-sm ${
-                                    row.result === 'win' ? 'text-[#34D399]' : 'text-[#FB7185]'
+                                  className={`px-2 py-0.5 rounded-lg font-mono font-bold text-xs ${
+                                    row.result === 'win'
+                                      ? 'bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/25'
+                                      : 'bg-[#FB7185]/15 text-[#FB7185] border border-[#FB7185]/25'
                                   }`}
                                 >
-                                  {row.score_my}–{row.score_opp}
+                                  {row.score_my} : {row.score_opp}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-2 text-[11px] opacity-55 mt-0.5">
-                                <span className="px-1.5 py-0.5 rounded bg-white/10 font-medium">{row.source}</span>
+                              <div className="flex items-center gap-2 text-[11px] opacity-60 mt-1">
+                                <span className="px-2 py-0.5 rounded-md bg-white/10 font-semibold text-[10px] tracking-wide">
+                                  {row.source}
+                                </span>
                                 <span>{new Date(row.played_at).toLocaleString()}</span>
                               </div>
                             </div>
@@ -468,10 +533,10 @@ export const MatchesPage: React.FC = () => {
                               type="button"
                               disabled={importingId === row.id}
                               onClick={() => handleDirectImport(row)}
-                              className="fp-btn-primary px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+                              className="fp-btn-amber px-4 py-2 text-xs inline-flex items-center gap-1.5"
                             >
-                              <span>{importingId === row.id ? 'Yuklanmoqda...' : 'Demoni import qilish'}</span>
-                              <Coins className="w-3 h-3 text-[#FACC15]" /> 1
+                              <span>{importingId === row.id ? 'Tahlil qilinmoqda...' : 'Demoni import qilish'}</span>
+                              <Coins className="w-3.5 h-3.5 text-[#FACC15]" /> 1
                             </button>
                             {row.room_url ? (
                               <a
