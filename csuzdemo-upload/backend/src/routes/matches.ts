@@ -800,25 +800,79 @@ export async function syncUserFaceitMatches(user: {
   };
 
   const rawItems = hist.items || [];
-  const detailMap = new Map<string, { map: string; demoUrl: string | null }>();
+  const detailMap = new Map<
+    string,
+    {
+      map: string;
+      demoUrl: string | null;
+      kills: number | null;
+      deaths: number | null;
+      assists: number | null;
+      adr: number | null;
+      teasers: Array<{ type: string; label: string }>;
+    }
+  >();
+
   await Promise.all(
-    rawItems.slice(0, 20).map(async (item) => {
+    rawItems.slice(0, 18).map(async (item) => {
       try {
-        const mRes = await fetch(
-          `https://open.faceit.com/data/v4/matches/${encodeURIComponent(item.match_id)}`,
-          { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(6000) }
+        const msRes = await fetch(
+          `https://open.faceit.com/data/v4/matches/${encodeURIComponent(item.match_id)}/stats`,
+          { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(7000) }
         );
-        if (mRes.ok) {
-          const mData = (await mRes.json()) as {
-            voting?: { map?: { pick?: string[] } };
-            demo_url?: string[];
+        if (msRes.ok) {
+          const ms = (await msRes.json()) as {
+            rounds?: Array<{
+              round_stats?: { Map?: string };
+              teams?: Array<{
+                players?: Array<{
+                  player_id: string;
+                  nickname: string;
+                  player_stats?: Record<string, string>;
+                }>;
+              }>;
+            }>;
           };
-          const rawPick = mData.voting?.map?.pick?.[0] || 'Mirage';
-          const cleanMap = rawPick.replace(/^de_|^cs_/i, '');
+          const rnd = ms.rounds?.[0];
+          const rawMap = rnd?.round_stats?.Map || 'Mirage';
+          const cleanMap = rawMap.replace(/^de_|^cs_/i, '');
           const prettyMap = cleanMap.charAt(0).toUpperCase() + cleanMap.slice(1).toLowerCase();
+
+          let myStats: Record<string, string> | undefined;
+          for (const t of rnd?.teams || []) {
+            const found = (t.players || []).find(
+              (p) => p.player_id === player.player_id || p.nickname.toLowerCase() === player.nickname.toLowerCase()
+            );
+            if (found?.player_stats) {
+              myStats = found.player_stats;
+              break;
+            }
+          }
+
+          const teasers: Array<{ type: string; label: string }> = [];
+          if (myStats) {
+            const aces = Number(myStats['Penta Kills'] || 0);
+            const quads = Number(myStats['Quadro Kills'] || 0);
+            const triples = Number(myStats['Triple Kills'] || 0);
+            const c1v2 = Number(myStats['1v2Wins'] || myStats['Clutch 1v2'] || 0);
+            const c1v1 = Number(myStats['1v1Wins'] || myStats['Clutch 1v1'] || 0);
+            const mvps = Number(myStats['MVPs'] || 0);
+            if (aces > 0) teasers.push({ type: 'ace', label: aces > 1 ? `${aces}× ACE` : 'ACE (5K)' });
+            if (quads > 0) teasers.push({ type: '4k', label: quads > 1 ? `${quads}× 4K` : '4K' });
+            if (triples > 0) teasers.push({ type: '3k', label: triples > 1 ? `${triples}× 3K` : '3K' });
+            if (c1v2 > 0) teasers.push({ type: 'clutch', label: `${c1v2}× 1v2 Klatch` });
+            else if (c1v1 > 0) teasers.push({ type: 'clutch', label: `${c1v1}× 1v1 Klatch` });
+            if (mvps >= 4 && teasers.length < 3) teasers.push({ type: 'mvp', label: `${mvps}× MVP` });
+          }
+
           detailMap.set(item.match_id, {
             map: prettyMap,
-            demoUrl: mData.demo_url?.[0] || null,
+            demoUrl: null,
+            kills: myStats ? Number(myStats['Kills'] || 0) : null,
+            deaths: myStats ? Number(myStats['Deaths'] || 0) : null,
+            assists: myStats ? Number(myStats['Assists'] || 0) : null,
+            adr: myStats ? Math.round(Number(myStats['ADR'] || 0)) : null,
+            teasers,
           });
         }
       } catch {
@@ -844,9 +898,16 @@ export async function syncUserFaceitMatches(user: {
 
     db.prepare(`
       INSERT INTO discovered_matches
-      (id, user_id, external_id, source, map_name, score_my, score_opp, result, played_at, room_url, demo_url, is_imported)
-      VALUES (?, ?, ?, 'FACEIT', ?, ?, ?, ?, ?, ?, ?, 0)
-      ON CONFLICT(id) DO UPDATE SET map_name = CASE WHEN excluded.map_name != 'CS2' THEN excluded.map_name ELSE map_name END, demo_url = COALESCE(excluded.demo_url, demo_url)
+      (id, user_id, external_id, source, map_name, score_my, score_opp, result, played_at, room_url, demo_url, my_kills, my_deaths, my_assists, my_adr, highlights_teaser_json, is_imported)
+      VALUES (?, ?, ?, 'FACEIT', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+      ON CONFLICT(id) DO UPDATE SET
+        map_name = CASE WHEN excluded.map_name != 'CS2' THEN excluded.map_name ELSE map_name END,
+        demo_url = COALESCE(excluded.demo_url, demo_url),
+        my_kills = COALESCE(excluded.my_kills, my_kills),
+        my_deaths = COALESCE(excluded.my_deaths, my_deaths),
+        my_assists = COALESCE(excluded.my_assists, my_assists),
+        my_adr = COALESCE(excluded.my_adr, my_adr),
+        highlights_teaser_json = COALESCE(excluded.highlights_teaser_json, highlights_teaser_json)
     `).run(
       id,
       user.id,
@@ -857,7 +918,12 @@ export async function syncUserFaceitMatches(user: {
       result,
       new Date((item.finished_at || Date.now() / 1000) * 1000).toISOString(),
       roomUrl,
-      det?.demoUrl || null
+      det?.demoUrl || null,
+      det?.kills ?? null,
+      det?.deaths ?? null,
+      det?.assists ?? null,
+      det?.adr ?? null,
+      det ? JSON.stringify(det.teasers) : null
     );
     discoveredCount++;
   }

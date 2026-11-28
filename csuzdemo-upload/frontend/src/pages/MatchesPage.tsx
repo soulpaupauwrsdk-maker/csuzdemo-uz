@@ -78,24 +78,23 @@ const MAP_EMBLEMS: Record<string, { abbr: string; grad: string; glow: string; bo
 };
 
 const MapCrest: React.FC<{ mapName: string }> = ({ mapName }) => {
-  const emblem = MAP_EMBLEMS[mapName] || MAP_EMBLEMS.Mirage;
   return (
-    <div
-      className={`w-16 h-11 rounded-xl border ${emblem.border} ${emblem.glow} shrink-0 relative overflow-hidden bg-black/50`}
-    >
+    <div className="w-[74px] h-[46px] rounded-xl border border-white/15 shrink-0 relative overflow-hidden bg-black/60 shadow-md">
       <img
         src={getMapImage(mapName)}
         alt={mapName}
         loading="lazy"
-        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+        className="w-full h-full object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-      <span className="absolute bottom-1 left-1.5 text-[9px] font-mono font-bold tracking-wider text-white/95 drop-shadow">
-        {emblem.abbr}
-      </span>
+      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
     </div>
   );
 };
+
+interface HighlightTeaser {
+  type: string;
+  label: string;
+}
 
 interface DiscoveredMatch {
   id: string;
@@ -108,6 +107,21 @@ interface DiscoveredMatch {
   played_at: string;
   room_url: string | null;
   demo_url: string | null;
+  my_kills?: number | null;
+  my_deaths?: number | null;
+  my_assists?: number | null;
+  my_adr?: number | null;
+  highlights_teaser_json?: string | null;
+}
+
+function parseTeasers(raw?: string | null): HighlightTeaser[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as HighlightTeaser[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 function getDateGroupLabel(iso: string): string {
@@ -504,15 +518,16 @@ export const MatchesPage: React.FC = () => {
                         );
                       }
 
+                      const teasers = parseTeasers(row.highlights_teaser_json);
                       return (
                         <div
                           key={row.id}
-                          className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r ${emblem.rowBg} via-transparent to-transparent hover:bg-white/[0.03] transition-colors`}
+                          className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 hover:bg-white/[0.03] transition-colors"
                         >
-                          <div className="flex items-center gap-3.5">
+                          <div className="flex items-center gap-3.5 min-w-0">
                             <MapCrest mapName={row.map_name} />
-                            <div>
-                              <div className="flex items-center gap-2.5">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-semibold text-[15px] tracking-tight">{row.map_name}</span>
                                 <span
                                   className={`px-2 py-0.5 rounded-lg font-mono font-bold text-xs ${
@@ -523,24 +538,56 @@ export const MatchesPage: React.FC = () => {
                                 >
                                   {row.score_my} : {row.score_opp}
                                 </span>
+                                {typeof row.my_kills === 'number' && typeof row.my_deaths === 'number' && (
+                                  <span className="text-xs font-mono opacity-80">
+                                    <strong>{row.my_kills}</strong>/{row.my_deaths}/{row.my_assists ?? 0}
+                                    {row.my_adr ? <span className="opacity-55 ml-2">ADR {row.my_adr}</span> : null}
+                                  </span>
+                                )}
                               </div>
-                              <div className="flex items-center gap-2 text-[11px] opacity-60 mt-1">
-                                <span className="px-2 py-0.5 rounded-md bg-white/10 font-semibold text-[10px] tracking-wide">
+
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                <span className="px-2 py-0.5 rounded-md bg-white/8 font-semibold text-[10px] opacity-75">
                                   {row.source}
                                 </span>
-                                <span>{new Date(row.played_at).toLocaleString()}</span>
+                                <span className="opacity-50">
+                                  {new Date(row.played_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                                {teasers.map((t, i) => (
+                                  <span
+                                    key={i}
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                      t.type === 'ace'
+                                        ? 'bg-[#EF4444]/25 text-[#FCA5A5] border border-[#EF4444]/40'
+                                        : t.type === '4k'
+                                        ? 'bg-[#A855F7]/25 text-[#E9D5FF] border border-[#A855F7]/40'
+                                        : t.type === 'clutch'
+                                        ? 'bg-[#F59E0B]/25 text-[#FDE68A] border border-[#F59E0B]/40'
+                                        : 'bg-[#34D399]/20 text-[#6EE7B7] border border-[#34D399]/35'
+                                    }`}
+                                  >
+                                    {t.type === 'ace' ? '🔥 ' : t.type === '4k' ? '⚡ ' : t.type === 'clutch' ? '🏆 ' : '🎯 '}
+                                    {t.label}
+                                  </span>
+                                ))}
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <button
                               type="button"
                               disabled={importingId === row.id}
                               onClick={() => handleDirectImport(row)}
                               className="fp-btn-amber px-4 py-2 text-xs inline-flex items-center gap-1.5"
                             >
-                              <span>{importingId === row.id ? 'Tahlil qilinmoqda...' : 'Demoni import qilish'}</span>
+                              <span>
+                                {importingId === row.id
+                                  ? 'Tahlil qilinmoqda...'
+                                  : teasers.length > 0
+                                  ? 'Klipni ochish'
+                                  : 'Demoni import qilish'}
+                              </span>
                               <Coins className="w-3.5 h-3.5 text-[#FACC15]" /> 1
                             </button>
                             {row.room_url ? (
@@ -548,17 +595,18 @@ export const MatchesPage: React.FC = () => {
                                 href={row.room_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="fp-btn-secondary px-3.5 py-1.5 text-xs inline-flex items-center gap-1"
+                                className="fp-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1"
+                                title="FACEIT xonasini ochish"
                               >
-                                Demoni o&apos;zingiz yuklang <ExternalLink className="w-3 h-3" />
+                                FACEIT <ExternalLink className="w-3 h-3" />
                               </a>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => setUploadOpen(true)}
-                                className="fp-btn-secondary px-3.5 py-1.5 text-xs"
+                                className="fp-btn-secondary px-3 py-2 text-xs"
                               >
-                                Demoni o&apos;zingiz yuklang
+                                .dem yuklash
                               </button>
                             )}
                           </div>

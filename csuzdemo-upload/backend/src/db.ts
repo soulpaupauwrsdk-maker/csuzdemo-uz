@@ -179,6 +179,11 @@ export function initDb(customDbPath?: string): DatabaseSync {
       played_at TEXT NOT NULL,
       room_url TEXT,
       demo_url TEXT,
+      my_kills INTEGER,
+      my_deaths INTEGER,
+      my_assists INTEGER,
+      my_adr INTEGER,
+      highlights_teaser_json TEXT,
       is_imported INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
@@ -191,6 +196,11 @@ export function initDb(customDbPath?: string): DatabaseSync {
     'ALTER TABLE users ADD COLUMN telegram_username TEXT',
     "ALTER TABLE users ADD COLUMN preferred_lang TEXT NOT NULL DEFAULT 'uz'",
     'ALTER TABLE users ADD COLUMN faceit_stats_json TEXT',
+    'ALTER TABLE discovered_matches ADD COLUMN my_kills INTEGER',
+    'ALTER TABLE discovered_matches ADD COLUMN my_deaths INTEGER',
+    'ALTER TABLE discovered_matches ADD COLUMN my_assists INTEGER',
+    'ALTER TABLE discovered_matches ADD COLUMN my_adr INTEGER',
+    'ALTER TABLE discovered_matches ADD COLUMN highlights_teaser_json TEXT',
   ]) {
     try {
       db.exec(colSql);
